@@ -13,6 +13,25 @@
 #import "FuncModel.h"
 #import "RealTestViewController.h"
 
+typedef NS_ENUM(NSUInteger, ProtocolDemoRow) {
+    ProtocolDemoReadSleep,
+    ProtocolDemoReadMedicationReminder,
+    ProtocolDemoReadNewAlarms,
+    ProtocolDemoReadAlarmSettings,
+    ProtocolDemoReadPrayerReminder,
+    ProtocolDemoSetNightMode,
+    ProtocolDemoSetBrightness,
+    ProtocolDemoSetMedicationReminder,
+    ProtocolDemoSetNewAlarm,
+    ProtocolDemoControlRingingAlarm,
+    ProtocolDemoSetAlarmSettings,
+    ProtocolDemoSetVibration,
+    ProtocolDemoSetTouchControl,
+    ProtocolDemoSetPrayerReminder,
+    ProtocolDemoSetVibrationIntensity,
+    ProtocolDemoMeasureSkinTemperature,
+};
+
 @interface FuncListViewController ()<UITableViewDataSource, UITableViewDelegate>
 @property (nonatomic, strong) UITableView *tableView;
 @property (nonatomic, strong) UIView *resultPanel;
@@ -21,6 +40,7 @@
 @property (nonatomic, strong) UITextView *resultTextView;
 @property (nonatomic, strong) NSMutableArray<NSString *> *resultLogs;
 @property (nonatomic, strong) NSArray *data;
+@property (nonatomic, assign) NSUInteger protocolDemoRowStart;
 
 @property (nonatomic, assign) BOOL ppGswitch;
 @property (nonatomic, assign) BOOL gsensorswitch;
@@ -99,6 +119,30 @@
     FuncModel *clearCounter = [[FuncModel alloc] initWithTitle:NSLocalizedString(@"Clear Counter", nil) type:2];
 
     self.data = @[dial, app, alarm, sms, call, longsit, goal, water, time, date, find, disturb, raise, autoHr, takePhoto, realHeartPPG, realGensor, ota, weather, contact, realhr, realo2, realbp, realHrv, counter, clearCounter];
+    self.protocolDemoRowStart = self.data.count;
+    NSArray<NSString *> *protocolTitles = @[
+        NSLocalizedString(@"Read Sleep", nil),
+        NSLocalizedString(@"Read Medication Reminder", nil),
+        NSLocalizedString(@"Read New Alarms", nil),
+        NSLocalizedString(@"Read Alarm Settings", nil),
+        NSLocalizedString(@"Read Prayer Reminder", nil),
+        NSLocalizedString(@"Set Night Mode", nil),
+        NSLocalizedString(@"Set Screen Brightness", nil),
+        NSLocalizedString(@"Set Medication Reminder", nil),
+        NSLocalizedString(@"Set New Alarm", nil),
+        NSLocalizedString(@"Control Ringing Alarm", nil),
+        NSLocalizedString(@"Set Alarm Settings", nil),
+        NSLocalizedString(@"Set Connection Vibration", nil),
+        NSLocalizedString(@"Set Touch Control", nil),
+        NSLocalizedString(@"Set Prayer Reminder", nil),
+        NSLocalizedString(@"Set Vibration Intensity", nil),
+        NSLocalizedString(@"Skin Temperature", nil),
+    ];
+    NSMutableArray<FuncModel *> *protocolRows = [NSMutableArray arrayWithCapacity:protocolTitles.count];
+    for (NSString *title in protocolTitles) {
+        [protocolRows addObject:[[FuncModel alloc] initWithTitle:title type:2]];
+    }
+    self.data = [self.data arrayByAddingObjectsFromArray:protocolRows];
     
 }
 
@@ -165,6 +209,9 @@
 - (void)dataReceiveFinish:(NSNotification *)noti{
     [self.tableView reloadData];
     NSString *message = [self prettyStringFromObject:noti.userInfo];
+    if ([noti.userInfo[@"DataType"] integerValue] == DATA_TYPE_REAL_TEMP) {
+        message = [NSString stringWithFormat:@"DATA_TYPE_REAL_TEMP\n%@", message];
+    }
     [self appendLog:message.length > 0 ? message : NSLocalizedString(@"Received device data", nil) direction:@"RECV"];
 }
 
@@ -291,6 +338,10 @@
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath{
 
     FuncModel *model = self.data[indexPath.row];
+    if ((NSUInteger)indexPath.row >= self.protocolDemoRowStart) {
+        [self selectProtocolDemo:(NSUInteger)indexPath.row - self.protocolDemoRowStart title:model.title];
+        return;
+    }
     [self recordCommandWithTitle:model.title];
     if (model.type == 0) {
         Class class = NSClassFromString(model.page);
@@ -381,6 +432,193 @@
 
 
 }
+
+#pragma mark - Additional protocol examples
+
+- (void)selectProtocolDemo:(NSUInteger)index title:(NSString *)title {
+    switch (index) {
+        case ProtocolDemoReadSleep:
+            [self sendProtocolDemoCommand:[CE_RequestSleepCmd new] title:title];
+            break;
+        case ProtocolDemoReadMedicationReminder:
+            [self sendProtocolDemoCommand:[CE_RequestDrugUseAlarmInfoCmd new] title:title];
+            break;
+        case ProtocolDemoReadNewAlarms:
+            [self sendProtocolDemoCommand:[CE_RequestNewAlarmInfoCmd new] title:title];
+            break;
+        case ProtocolDemoReadAlarmSettings:
+            [self sendProtocolDemoCommand:[CE_RequestNewAlarmSettingCmd new] title:title];
+            break;
+        case ProtocolDemoReadPrayerReminder:
+            [self sendProtocolDemoCommand:[YD_RequestMuslimPrayerAlarmCmd new] title:title];
+            break;
+        case ProtocolDemoSetNightMode: {
+            UIAlertController *alert = [self protocolDemoAlert:title message:NSLocalizedString(@"This sets the night mode schedule to 22:00–07:00.", nil)];
+            [self addProtocolDemoAction:NSLocalizedString(@"Enable", nil) toAlert:alert command:[[CE_SyncNightModeCmd alloc] initWithOnoff:1 startHour:22 startMintue:0 endHour:7 endMinute:0]];
+            [self addProtocolDemoAction:NSLocalizedString(@"Disable", nil) toAlert:alert command:[[CE_SyncNightModeCmd alloc] initWithOnoff:0 startHour:22 startMintue:0 endHour:7 endMinute:0]];
+            [self presentViewController:alert animated:YES completion:nil];
+            break;
+        }
+        case ProtocolDemoSetBrightness: {
+            UIAlertController *alert = [self protocolDemoAlert:title message:nil];
+            NSArray<NSString *> *choices = @[NSLocalizedString(@"High", nil), NSLocalizedString(@"Medium", nil), NSLocalizedString(@"Low", nil)];
+            for (NSUInteger choice = 0; choice < choices.count; choice++) {
+                CE_SyncScreenBrightnessCmd *command = [CE_SyncScreenBrightnessCmd new];
+                command.lightLevel = (Byte)(choice + 1);
+                [self addProtocolDemoAction:choices[choice] toAlert:alert command:command];
+            }
+            [self presentViewController:alert animated:YES completion:nil];
+            break;
+        }
+        case ProtocolDemoSetMedicationReminder: {
+            UIAlertController *alert = [self protocolDemoAlert:title message:NSLocalizedString(@"This replaces the medication reminder with a test schedule for one day, at 09:00 and 18:00. The start date is today in UTC.", nil)];
+            NSCalendar *calendar = [[NSCalendar alloc] initWithCalendarIdentifier:NSCalendarIdentifierGregorian];
+            calendar.timeZone = [NSTimeZone timeZoneForSecondsFromGMT:0];
+            uint32_t start = (uint32_t)[[calendar startOfDayForDate:NSDate.date] timeIntervalSince1970];
+            YD_SyncDrugUseAlarmCmd *command = [[YD_SyncDrugUseAlarmCmd alloc] initWithOnoff:1 startTimestamp:start numOfDays:1 timeStrings:@[@"09:00", @"18:00"]];
+            [self addProtocolDemoAction:NSLocalizedString(@"Apply Demo Settings", nil) toAlert:alert command:command];
+            [self presentViewController:alert animated:YES completion:nil];
+            break;
+        }
+        case ProtocolDemoSetNewAlarm:
+            [self presentProtocolDemoAlarmSlot:title ringing:NO];
+            break;
+        case ProtocolDemoControlRingingAlarm:
+            [self presentProtocolDemoAlarmSlot:title ringing:YES];
+            break;
+        case ProtocolDemoSetAlarmSettings: {
+            UIAlertController *alert = [self protocolDemoAlert:title message:NSLocalizedString(@"This replaces the global alarm settings. The demo enables gesture control with snooze, call reminders, and alarm reminders.", nil)];
+            CE_NewAlarmSettingCmd *command = [[CE_NewAlarmSettingCmd alloc] initWithGestureSupport:YES action:CE_NewAlarmGestureActionReminderLater call:YES alarm:YES];
+            [self addProtocolDemoAction:NSLocalizedString(@"Apply Demo Settings", nil) toAlert:alert command:command];
+            [self presentViewController:alert animated:YES completion:nil];
+            break;
+        }
+        case ProtocolDemoSetVibration: {
+            UIAlertController *alert = [self protocolDemoAlert:title message:nil];
+            NSArray<NSString *> *choices = @[NSLocalizedString(@"Disable", nil), NSLocalizedString(@"Enable", nil), NSLocalizedString(@"Low Battery Vibration", nil)];
+            for (NSUInteger choice = 0; choice < choices.count; choice++) {
+                [self addProtocolDemoAction:choices[choice] toAlert:alert command:[[CE_SyncVibrateCmd alloc] initWith:choice]];
+            }
+            [self presentViewController:alert animated:YES completion:nil];
+            break;
+        }
+        case ProtocolDemoSetTouchControl: {
+            UIAlertController *alert = [self protocolDemoAlert:title message:nil];
+            NSArray<NSString *> *choices = @[NSLocalizedString(@"Disable", nil), NSLocalizedString(@"Short Video", nil), NSLocalizedString(@"Music", nil), NSLocalizedString(@"Reader", nil), NSLocalizedString(@"Camera", nil), NSLocalizedString(@"Phone", nil)];
+            for (NSUInteger choice = 0; choice < choices.count; choice++) {
+                CE_TouchControlCmd *command = [CE_TouchControlCmd new];
+                command.type = (TouchControl_type)choice;
+                [self addProtocolDemoAction:choices[choice] toAlert:alert command:command];
+            }
+            [self presentViewController:alert animated:YES completion:nil];
+            break;
+        }
+        case ProtocolDemoSetPrayerReminder: {
+            UIAlertController *alert = [self protocolDemoAlert:title message:NSLocalizedString(@"This replaces the prayer reminder with a test schedule from 10:00 to 12:00 every day, once per hour.", nil)];
+            YD_SyncMuslimPrayerAlarmCmd *command = [[YD_SyncMuslimPrayerAlarmCmd alloc] initWithOnoff:1 startHour:10 startMinute:0 endHour:12 endMinute:0 intervalLevel:1 weekRepeat:0x7F];
+            [self addProtocolDemoAction:NSLocalizedString(@"Apply Demo Settings", nil) toAlert:alert command:command];
+            [self presentViewController:alert animated:YES completion:nil];
+            break;
+        }
+        case ProtocolDemoSetVibrationIntensity: {
+            UIAlertController *alert = [self protocolDemoAlert:title message:nil];
+            NSArray<NSString *> *levels = @[NSLocalizedString(@"Weak", nil), NSLocalizedString(@"Medium", nil), NSLocalizedString(@"Strong", nil)];
+            for (NSUInteger level = 0; level < levels.count; level++) {
+                CE_SyncMotorVibrationStrengthCmd *command = [CE_SyncMotorVibrationStrengthCmd new];
+                command.strengthLevel = (Byte)(level + 1);
+                [self addProtocolDemoAction:levels[level] toAlert:alert command:command];
+            }
+            [self presentViewController:alert animated:YES completion:nil];
+            break;
+        }
+        case ProtocolDemoMeasureSkinTemperature: {
+            UIAlertController *alert = [self protocolDemoAlert:title message:nil];
+            CE_SyncBodyTempCmd *start = [CE_SyncBodyTempCmd new];
+            start.onoff = 1;
+            [self addProtocolDemoAction:NSLocalizedString(@"Start Measurement", nil) toAlert:alert command:start];
+            CE_SyncBodyTempCmd *stop = [CE_SyncBodyTempCmd new];
+            stop.onoff = 0;
+            [self addProtocolDemoAction:NSLocalizedString(@"Stop Measurement", nil) toAlert:alert command:stop];
+            [self presentViewController:alert animated:YES completion:nil];
+            break;
+        }
+    }
+}
+
+- (UIAlertController *)protocolDemoAlert:(NSString *)title message:(NSString *)message {
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:title message:message preferredStyle:UIAlertControllerStyleAlert];
+    [alert addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"Cancel", nil) style:UIAlertActionStyleCancel handler:nil]];
+    return alert;
+}
+
+- (void)addProtocolDemoAction:(NSString *)actionTitle toAlert:(UIAlertController *)alert command:(CE_Cmd *)command {
+    NSString *title = alert.title;
+    __weak typeof(self) weakSelf = self;
+    [alert addAction:[UIAlertAction actionWithTitle:actionTitle style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action) {
+        [weakSelf sendProtocolDemoCommand:command title:title];
+    }]];
+}
+
+- (void)presentProtocolDemoAlarmSlot:(NSString *)title ringing:(BOOL)ringing {
+    NSString *message = ringing ? NSLocalizedString(@"Enter the slot number shown in the ringing alarm response.", nil) : NSLocalizedString(@"This replaces the selected slot with a disabled, one-time 08:00 alarm named Demo.", nil);
+    UIAlertController *alert = [self protocolDemoAlert:title message:message];
+    [alert addTextFieldWithConfigurationHandler:^(UITextField *field) {
+        field.placeholder = NSLocalizedString(@"Alarm slot (1–16)", nil);
+        field.keyboardType = UIKeyboardTypeNumberPad;
+    }];
+
+    __weak typeof(self) weakSelf = self;
+    __weak UIAlertController *weakAlert = alert;
+    void (^sendForSlot)(NSInteger) = ^(NSInteger action) {
+        NSString *text = weakAlert.textFields.firstObject.text;
+        NSScanner *scanner = [NSScanner scannerWithString:text ?: @""];
+        NSInteger slot = 0;
+        if (![scanner scanInteger:&slot] || !scanner.isAtEnd || slot < 1 || slot > 16) {
+            [weakSelf appendLog:NSLocalizedString(@"Enter a valid alarm slot from 1 to 16.", nil) direction:@"ERR"];
+            return;
+        }
+
+        CE_Cmd *command;
+        if (ringing) {
+            command = [[CE_NewAlarmCommandCmd alloc] initWithIdx:slot action:action];
+        } else {
+            CE_NewAlarmItem *item = [[CE_NewAlarmItem alloc] initWithIdx:slot type:0 status:1 weekRepeat:0x7F hour:8 min:0 reminderCount:0 reminderInterval:0 reminderDur:0 labelName:@"Demo"];
+            command = [[CE_SyncNewAlarmCmd alloc] initWithItems:@[item]];
+        }
+        [weakSelf sendProtocolDemoCommand:command title:title];
+    };
+    if (ringing) {
+        [alert addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"Snooze", nil) style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action) {
+            sendForSlot(0);
+        }]];
+        [alert addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"Stop", nil) style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action) {
+            sendForSlot(1);
+        }]];
+    } else {
+        [alert addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"Replace Alarm Slot", nil) style:UIAlertActionStyleDestructive handler:^(__unused UIAlertAction *action) {
+            sendForSlot(0);
+        }]];
+    }
+    [self presentViewController:alert animated:YES completion:nil];
+}
+
+- (void)sendProtocolDemoCommand:(CE_Cmd *)command title:(NSString *)title {
+    CEProductK6 *product = CEProductK6.shareInstance;
+    if (product.status != ProductStatus_completed) {
+        [self appendLog:NSLocalizedString(@"Connect a device before sending the command.", nil) direction:@"ERR"];
+        return;
+    }
+
+    [self recordCommandWithTitle:title];
+    __weak typeof(self) weakSelf = self;
+    [product sendCmdToDevice:command complete:^(NSError *error) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [weakSelf appendLog:error ? error.localizedDescription : NSLocalizedString(@"Command acknowledged", nil) direction:error ? @"ERR" : @"DONE"];
+        });
+    }];
+}
+
+#pragma mark - Existing controls
 
 - (void)swtAction:(UISwitch *)swt{
     

@@ -47,15 +47,25 @@ typedef NS_ENUM(NSInteger, K6_DataFuncType) {
     DATA_TYPE_HISTORY_HRV = 42,     // 自动心率异变
     DATA_TYPE_GESTURE_CONFIG = 44,  // 手势控制配置选项
     DATA_TYPE_REAL_HRV = 45,        // 手动心率异变性
+    DATA_TYPE_REAL_TEMP = 46,       // 皮肤温度主动测量启停及实时结果
     DATA_TYPE_HISTORY_TEMP = 47,    // 皮肤温度历史数据
     DATA_TYPE_SET_VALUABLE_ASSISTANT = 48,        // 本地左右手状态上传
+    DATA_TYPE_IS_LIGHTEN = 49,      //本地亮屏
+    DATA_TYPE_SPORT_NEW_DATA_REAL = 50,      // 新运动实时数据
+    DATA_TYPE_SPORT_NEW_DATA_RECORD = 51,    // 新运动记录数据
+    DATA_TYPE_BODY_RECOVERY_DATA = 52,    // 身体恢复度数据
+    DATA_TYPE_BODY_RECOVERY_DATA_RECORD = 53,   // 身体恢复记录数据
+    DATA_TYPE_BLE_NAME = 54,      //蓝牙名称
     DATA_TYPE_HEART_PPG = 56, //心率测量 PPG 数据开关控制和数据上传
     DATA_TYPE_GSENSOR_RAW = 57, //Gensor原始数据
 
+    DATA_TYPE_TOUCH_CONTROL = 59,      // 触控开关
     DATA_TYPE_REAL_HRV_METRICS = 60,   // active HRV real-time result (16 bytes)
     DATA_TYPE_HISTORY_HRV_METRICS = 61,     // 61, automatic RRI-HRv history result(16 bytes) 
     DATA_TYPE_REAL_RRI_HRV = 62,       // 62, APP command only: start/stop active RRI-HRV
     
+    DATA_TYPE_REMINDER_EVENT = 63,      // 提醒事件：1久坐，2喝水，3吃药，4闹钟
+
     DEV_TO_APP_END_TYPE = 100,      // 0x64
 
     /* 2.app to device cmdType (101-200) */
@@ -108,8 +118,20 @@ typedef NS_ENUM(NSInteger, K6_DataFuncType) {
     DATA_TYPE_LOCATION_INFO = 152,  // 当前地理位置
 
     DATA_TYPE_SET_LEFT_RIGHT_HAND = 157,  // 设置左右手佩戴
+    DATA_TYPE_NIGHT_MODE = 160, //夜间模式
+    DATA_TYPE_SCREEN_BRIGHTNESS = 161, //屏幕亮度,
     DATA_TYPE_COUNTER = 163,//计数器
-
+    DATA_TYPE_DRUG_USE_ALARM = 164,//吃药提醒.
+    DATA_TYPE_APP_OPENING = 165,// app 前台拉取睡眠数据
+    DATA_TYPE_NEW_ALARM_DATA = 166,//新闹钟数据设置和获取
+    DATA_TYPE_NEW_ALARM_REMINDER = 167,//新闹钟响闹提醒
+    DATA_TYPE_NEW_ALARM_COMMAND = 168,//新闹钟响闹时用户命令
+    DATA_TYPE_NEW_ALARM_SETTING = 169,//新版本闹钟全局设置
+    DATA_TYPE_VIBRATE_CMD = 170,//第一次连接震动
+    DATA_TYPE_MOTOR_VIBRATION_STRENGTH = 171, // 马达震动强度
+    DATA_TYPE_MUSLIM_PRAYER_ALARM = 172,//穆斯林祈祷提醒
+    DATA_TYPE_MUSLIM_PRAYER_ALARM_REMINDER = 173,  // 穆斯林祈祷闹钟提醒事件
+    
     APP_TO_DEV_END_TYPE = 200,
 
     /* 3.No use (201-255) */
@@ -121,6 +143,8 @@ typedef NS_ENUM(NSInteger, K6_DataFuncType) {
 
     DATA_TYPE_LEAKLIGHT_TEST, // 漏光测试
     DATA_TYPE_CLEAN_DATA, // 清除数据
+    DATA_TYPE_DLOG_DATA = 250, // 设备日志数据
+
 };
 
 // 1.3 命令类型：

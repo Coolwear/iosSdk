@@ -97,6 +97,7 @@ FOUNDATION_EXPORT const unsigned char BluetoothLibraryVersionString[];
 #import <BluetoothLibrary/CE_SyncAlipayData.h>
 #import <BluetoothLibrary/CE_SyncHRVCmd.h>
 #import <BluetoothLibrary/CE_SyncRRIHRVCmd.h>
+#import <BluetoothLibrary/CE_SyncBodyTempCmd.h>
 #import <BluetoothLibrary/CE_ClearDataCmd.h>
 #import <BluetoothLibrary/CE_CloseCmd.h>
 #import <BluetoothLibrary/AppleHealthCenter.h>
@@ -117,5 +118,22 @@ FOUNDATION_EXPORT const unsigned char BluetoothLibraryVersionString[];
 #import <BluetoothLibrary/YD_RequestCleanData.h>
 #import <BluetoothLibrary/CE_RequestCounterInfoCmd.h>
 #import <BluetoothLibrary/CE_SyncClearCounterCmd.h>
+
+#import <BluetoothLibrary/CE_RequestDrugUseAlarmInfoCmd.h>
+#import <BluetoothLibrary/CE_RequestNewAlarmInfoCmd.h>
+#import <BluetoothLibrary/CE_RequestNewAlarmSettingCmd.h>
+#import <BluetoothLibrary/CE_RequestSleepAppOpenCmd.h>
+#import <BluetoothLibrary/CE_RequestSleepCmd.h>
+#import <BluetoothLibrary/YD_RequestMuslimPrayerAlarmCmd.h>
+#import <BluetoothLibrary/CE_NewAlarmCommandCmd.h>
+#import <BluetoothLibrary/CE_NewAlarmSettingCmd.h>
+#import <BluetoothLibrary/CE_SyncNewAlarmCmd.h>
+#import <BluetoothLibrary/CE_SyncVibrateCmd.h>
+#import <BluetoothLibrary/CE_SyncMotorVibrationStrengthCmd.h>
+#import <BluetoothLibrary/CE_TouchControlCmd.h>
+#import <BluetoothLibrary/CE_SyncNightModeCmd.h>
+#import <BluetoothLibrary/CE_SyncScreenBrightnessCmd.h>
+#import <BluetoothLibrary/YD_SyncDrugUseAlarmCmd.h>
+#import <BluetoothLibrary/YD_SyncMuslimPrayerAlarmCmd.h>
 
 

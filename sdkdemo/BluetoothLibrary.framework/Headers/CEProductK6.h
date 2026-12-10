@@ -64,6 +64,7 @@
 #import <BluetoothLibrary/CE_SyncECGCmd.h>
 #import <BluetoothLibrary/CE_SyncBloodPressureCmd.h>
 #import <BluetoothLibrary/CE_SyncRRIHRVCmd.h>
+#import <BluetoothLibrary/CE_SyncBodyTempCmd.h>
 #import <BluetoothLibrary/CE_RequestCounterInfoCmd.h>
 #import <BluetoothLibrary/CE_SyncClearCounterCmd.h>
 
@@ -72,6 +73,23 @@
 #import <BluetoothLibrary/CE_SyncSystemFaceDataCmd.h>
 #import <BluetoothLibrary/CE_SyncCustomFaceCmd.h>
 #import <BluetoothLibrary/CE_SendMotionCmd.h>
+
+#import <BluetoothLibrary/CE_RequestSleepAppOpenCmd.h>
+#import <BluetoothLibrary/CE_RequestDrugUseAlarmInfoCmd.h>
+#import <BluetoothLibrary/CE_RequestNewAlarmInfoCmd.h>
+#import <BluetoothLibrary/CE_RequestNewAlarmSettingCmd.h>
+#import <BluetoothLibrary/CE_SyncNewAlarmCmd.h>
+#import <BluetoothLibrary/CE_NewAlarmCommandCmd.h>
+#import <BluetoothLibrary/CE_NewAlarmSettingCmd.h>
+#import <BluetoothLibrary/CE_SyncVibrateCmd.h>
+#import <BluetoothLibrary/CE_SyncMotorVibrationStrengthCmd.h>
+#import <BluetoothLibrary/CE_TouchControlCmd.h>
+#import <BluetoothLibrary/YD_SyncDrugUseAlarmCmd.h>
+#import <BluetoothLibrary/YD_SyncMuslimPrayerAlarmCmd.h>
+#import <BluetoothLibrary/YD_RequestMuslimPrayerAlarmCmd.h>
+#import <BluetoothLibrary/CE_RequestSleepCmd.h>
+#import <BluetoothLibrary/CE_SyncNightModeCmd.h>
+#import <BluetoothLibrary/CE_SyncScreenBrightnessCmd.h>
 
 
 /**  蓝牙状态改变，非关闭。都会自动发送一次自动重连（有UUID 才能连上） */

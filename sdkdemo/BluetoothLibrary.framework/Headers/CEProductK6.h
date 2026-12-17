@@ -117,6 +117,9 @@ extern NSString *const CEProductK6ReceiveDataNoticeKey;
 
 @property (nonatomic, assign) CBManagerState state;
 
+/// 控制 DATA_TYPE_DLOG_DATA 的 SDK 控制台输出，默认 NO。
+@property (nonatomic, assign) BOOL deviceLogEnabled;
+
 @property (nonatomic, copy) void (^receiveOriginalDataHandler)(NSData *data); // the received original Bluetooth data
 @property (nonatomic, copy) void (^sendOriginalDataHandler)(NSData *data); // the send original Bluetooth data
 @property (nonatomic, copy) void (^connectStatusChanged)(ProductStatus status); // the connnection status

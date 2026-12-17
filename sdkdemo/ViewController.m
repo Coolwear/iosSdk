@@ -99,11 +99,17 @@
     if (status == ProductStatus_completed){
         
         [self syncData];
-        FuncListViewController* vc = [[FuncListViewController alloc] init];
-        vc.sp = self.sp;
-        UINavigationController *navc = [[UINavigationController alloc] initWithRootViewController:vc];
-        navc.modalPresentationStyle = UIModalPresentationFullScreen;
-        [self presentViewController:navc animated:YES completion:nil];
+        if (!self.presentedViewController) {
+            CBPeripheral *peripheral = CEProductK6.shareInstance.peripheral;
+            if (!self.sp && peripheral) {
+                self.sp = [SearchPeripheral peripheral:peripheral isSystemPaired:NO];
+            }
+            FuncListViewController *vc = [[FuncListViewController alloc] init];
+            vc.sp = self.sp;
+            UINavigationController *navc = [[UINavigationController alloc] initWithRootViewController:vc];
+            navc.modalPresentationStyle = UIModalPresentationFullScreen;
+            [self presentViewController:navc animated:YES completion:nil];
+        }
     }
     [self.loadingHUD removeFromSuperview];
 }

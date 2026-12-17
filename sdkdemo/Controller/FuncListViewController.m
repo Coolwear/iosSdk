@@ -30,7 +30,22 @@ typedef NS_ENUM(NSUInteger, ProtocolDemoRow) {
     ProtocolDemoSetPrayerReminder,
     ProtocolDemoSetVibrationIntensity,
     ProtocolDemoMeasureSkinTemperature,
+    ProtocolDemoSetVibrationConfig,
+    ProtocolDemoReadVibrationConfig,
+    ProtocolDemoSetPeriodicVibrationReminder,
+    ProtocolDemoReadPeriodicVibrationReminder,
+    ProtocolDemoSetCounterResetMode,
+    ProtocolDemoReadCounterResetMode,
+    ProtocolDemoSetCounterVibrationConfig,
+    ProtocolDemoReadCounterVibrationConfig,
+    ProtocolDemoSendCounterSaveSuccess,
+    ProtocolDemoViewSavedCounts,
 };
+
+static BOOL ProtocolDemoReadInteger(UITextField *field, NSInteger *value) {
+    NSScanner *scanner = [NSScanner scannerWithString:field.text ?: @""];
+    return [scanner scanInteger:value] && scanner.isAtEnd;
+}
 
 @interface FuncListViewController ()<UITableViewDataSource, UITableViewDelegate>
 @property (nonatomic, strong) UITableView *tableView;
@@ -41,6 +56,19 @@ typedef NS_ENUM(NSUInteger, ProtocolDemoRow) {
 @property (nonatomic, strong) NSMutableArray<NSString *> *resultLogs;
 @property (nonatomic, strong) NSArray *data;
 @property (nonatomic, assign) NSUInteger protocolDemoRowStart;
+@property (nonatomic, weak) UIAlertController *savedCountsAlert;
+@property (nonatomic, strong) UIButton *counterSaveButton;
+@property (nonatomic, strong) NSDictionary *counterSaveRequest;
+@property (nonatomic, copy) NSString *resetModeLabel;
+@property (nonatomic, strong) NSNumber *expectedResetMode;
+@property (nonatomic, assign) NSUInteger resetModeRequest;
+@property (nonatomic, assign) BOOL resetModePending;
+@property (nonatomic, assign) BOOL writingResetMode;
+@property (nonatomic, weak) UIAlertController *counterVibrationAlert;
+@property (nonatomic, strong) NSNumber *expectedCounterInterval;
+@property (nonatomic, assign) NSUInteger counterVibrationRequest;
+@property (nonatomic, assign) BOOL awaitingCounterVibration;
+@property (nonatomic, assign) BOOL writingCounterVibration;
 
 @property (nonatomic, assign) BOOL ppGswitch;
 @property (nonatomic, assign) BOOL gsensorswitch;
@@ -55,8 +83,11 @@ typedef NS_ENUM(NSUInteger, ProtocolDemoRow) {
     self.view.backgroundColor = [UIColor colorWithRed:0.95 green:0.97 blue:0.99 alpha:1.0];
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(dataReceiveFinish:) name:@"DataReceivceFinish" object:nil];
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(originalDataLog:) name:@"CEOriginalDataLog" object:nil];
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(counterVibrationStatusChanged:) name:ProductStatusChangeNoticeKey object:nil];
     [self initData];
     [self initUI];
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(counterSavePendingChanged:) name:CECounterSavePendingDidChange object:DataReceiver.shared];
+    [self updateCounterSaveButton];
     [self appendLog:NSLocalizedString(@"Waiting for commands or device response data", nil) direction:@"INFO"];
     
 }
@@ -80,7 +111,12 @@ typedef NS_ENUM(NSUInteger, ProtocolDemoRow) {
     CGFloat panelWidth = self.resultPanel.bounds.size.width;
     self.connectionLabel.frame = CGRectMake(14, 12, 86, 26);
     self.lastCommandLabel.frame = CGRectMake(CGRectGetMaxX(self.connectionLabel.frame) + 8, 12, panelWidth - CGRectGetMaxX(self.connectionLabel.frame) - 22, 26);
-    self.resultTextView.frame = CGRectMake(12, 48, panelWidth - 24, panelHeight - 60);
+    CGFloat textTop = 48;
+    if (!self.counterSaveButton.hidden) {
+        self.counterSaveButton.frame = CGRectMake(12, textTop, panelWidth - 24, 44);
+        textTop += 52;
+    }
+    self.resultTextView.frame = CGRectMake(12, textTop, panelWidth - 24, panelHeight - textTop - 12);
 }
 
 - (void)dealloc {
@@ -137,6 +173,16 @@ typedef NS_ENUM(NSUInteger, ProtocolDemoRow) {
         NSLocalizedString(@"Set Prayer Reminder", nil),
         NSLocalizedString(@"Set Vibration Intensity", nil),
         NSLocalizedString(@"Skin Temperature", nil),
+        NSLocalizedString(@"Set Vibration Configuration", nil),
+        NSLocalizedString(@"Read Vibration Configuration", nil),
+        NSLocalizedString(@"Set Periodic Vibration Reminder", nil),
+        NSLocalizedString(@"Read Periodic Vibration Reminder", nil),
+        NSLocalizedString(@"Set Counter Reset Mode", nil),
+        NSLocalizedString(@"Read Counter Reset Mode", nil),
+        NSLocalizedString(@"Set Counter Vibration", nil),
+        NSLocalizedString(@"Read Counter Vibration", nil),
+        NSLocalizedString(@"Send Save Success (177)", nil),
+        NSLocalizedString(@"View Saved Counts (177)", nil),
     ];
     NSMutableArray<FuncModel *> *protocolRows = [NSMutableArray arrayWithCapacity:protocolTitles.count];
     for (NSString *title in protocolTitles) {
@@ -203,14 +249,79 @@ typedef NS_ENUM(NSUInteger, ProtocolDemoRow) {
     self.resultTextView.layer.cornerRadius = 6;
     self.resultTextView.textContainerInset = UIEdgeInsetsMake(10, 10, 10, 10);
     [self.resultPanel addSubview:self.resultTextView];
+
+    // 177 已保存且待回复时，在响应区显示快捷入口。
+    self.counterSaveButton = [UIButton buttonWithType:UIButtonTypeSystem];
+    self.counterSaveButton.backgroundColor = self.connectionLabel.backgroundColor;
+    self.counterSaveButton.layer.cornerRadius = 6;
+    self.counterSaveButton.titleLabel.font = [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold];
+    self.counterSaveButton.titleLabel.adjustsFontSizeToFitWidth = YES;
+    [self.counterSaveButton setTitleColor:UIColor.whiteColor forState:UIControlStateNormal];
+    [self.counterSaveButton addTarget:self action:@selector(sendCounterSaveSuccess) forControlEvents:UIControlEventTouchUpInside];
+    [self.resultPanel addSubview:self.counterSaveButton];
     
 }
 
 - (void)dataReceiveFinish:(NSNotification *)noti{
     [self.tableView reloadData];
+    if ([noti.userInfo[@"DataType"] integerValue] == DATA_TYPE_COUNTER_SAVE_REQUEST) {
+        [self refreshSavedCounts];
+    }
     NSString *message = [self prettyStringFromObject:noti.userInfo];
     if ([noti.userInfo[@"DataType"] integerValue] == DATA_TYPE_REAL_TEMP) {
         message = [NSString stringWithFormat:@"DATA_TYPE_REAL_TEMP\n%@", message];
+    }
+    if ([noti.userInfo[@"DataType"] integerValue] == DATA_TYPE_COUNTER_RESET_MODE) {
+        if (CEProductK6.shareInstance.status != ProductStatus_completed) { return; }
+        // 写入尚未确认时，迟到的 33 B0 不能结束写入或取消后续读回。
+        if (self.writingResetMode) { return; }
+        NSNumber *mode = noti.userInfo[@"Data"][@"resetMode"];
+        NSNumber *expected = self.expectedResetMode;
+        self.expectedResetMode = nil;
+        self.resetModePending = NO;
+        NSString *label = nil;
+        if ([mode integerValue] == CECounterResetModeWithApp) {
+            label = NSLocalizedString(@"1 · With App", nil);
+        } else if ([mode integerValue] == CECounterResetModeWithoutApp) {
+            label = NSLocalizedString(@"2 · Without App", nil);
+        }
+        self.resetModeLabel = label;
+        [self.tableView reloadData];
+        if (!label) {
+            [self appendLog:NSLocalizedString(@"176 Invalid reset mode. Read again.", nil) direction:@"ERR"];
+            return;
+        }
+        message = [message stringByAppendingFormat:@"\n%@", [NSString stringWithFormat:NSLocalizedString(@"176 Current reset mode %@", nil), label]];
+        if (expected && ![expected isEqualToNumber:mode]) {
+            [self appendLog:[message stringByAppendingFormat:@"\n%@", [NSString stringWithFormat:NSLocalizedString(@"176 Requested mode %@ differs from the device.", nil), expected]] direction:@"ERR"];
+            return;
+        }
+    }
+    if ([noti.userInfo[@"DataType"] integerValue] == DATA_TYPE_COUNTER_VIBRATION_CONFIG) {
+        if (CEProductK6.shareInstance.status != ProductStatus_completed) { return; }
+        self.awaitingCounterVibration = NO;
+        NSDictionary *data = noti.userInfo[@"Data"];
+        NSNumber *interval = data[@"interval"];
+        if (!data[@"mode"] || !interval) {
+            [self counterVibrationError:NSLocalizedString(@"178 Invalid device configuration. Read again.", nil)];
+            return;
+        }
+        NSString *rule = [data[@"mode"] integerValue] == CECounterVibrationModeCustom
+            ? [NSString stringWithFormat:NSLocalizedString(@"178 Custom mode. Vibrate 3 times every %@ counts.", nil), interval]
+            : NSLocalizedString(@"178 Default mode. Vibrate 3 times at counts 33, 66, 99 and 100 in each cycle of 100.", nil);
+        [self showCounterVibrationStatus:[interval integerValue] == 0
+            ? NSLocalizedString(@"178 Current mode: Default", nil) : rule];
+        message = [message stringByAppendingFormat:@"\n%@", rule];
+        NSNumber *expected = self.expectedCounterInterval;
+        self.expectedCounterInterval = nil;
+        if (expected && ![expected isEqualToNumber:interval]) {
+            NSString *warning = [NSString stringWithFormat:NSLocalizedString(@"178 Requested interval %@, device returned %@ (0 = default).", nil), expected, interval];
+            [self appendLog:[message stringByAppendingFormat:@"\n%@", warning] direction:@"ERR"];
+            return;
+        }
+        if (expected) {
+            message = [message stringByAppendingFormat:@"\n%@", NSLocalizedString(@"178 Device configuration verified.", nil)];
+        }
     }
     [self appendLog:message.length > 0 ? message : NSLocalizedString(@"Received device data", nil) direction:@"RECV"];
 }
@@ -331,6 +442,8 @@ typedef NS_ENUM(NSUInteger, ProtocolDemoRow) {
         cell.detailTextLabel.text = DataManager.shared.bloodOxygenValueText;
     } else if (indexPath.row == 24) {
         cell.detailTextLabel.text = DataManager.shared.counterValueText;
+    } else if (indexPath.row == self.protocolDemoRowStart + ProtocolDemoReadCounterResetMode) {
+        cell.detailTextLabel.text = self.resetModeLabel;
     }
     return cell;
 }
@@ -542,7 +655,172 @@ typedef NS_ENUM(NSUInteger, ProtocolDemoRow) {
             [self presentViewController:alert animated:YES completion:nil];
             break;
         }
+        case ProtocolDemoSetVibrationConfig:
+            [self presentProtocolDemoVibrationConfig:title];
+            break;
+        case ProtocolDemoReadVibrationConfig:
+            [self sendProtocolDemoCommand:[CE_RequestVibrationConfigCmd new] title:title];
+            break;
+        case ProtocolDemoSetPeriodicVibrationReminder: {
+            UIAlertController *alert = [self protocolDemoAlert:title message:nil];
+            for (NSNumber *interval in @[@30, @60, @90, @120]) {
+                NSInteger minutes = interval.integerValue;
+                NSString *enableTitle = [NSString stringWithFormat:NSLocalizedString(@"Enable (%ld min)", nil), (long)minutes];
+                NSString *disableTitle = [NSString stringWithFormat:NSLocalizedString(@"Disable (%ld min)", nil), (long)minutes];
+                [self addProtocolDemoAction:enableTitle toAlert:alert command:[[CE_SyncPeriodicVibrationReminderCmd alloc] initWithIsOpen:YES intervalMinutes:minutes]];
+                [self addProtocolDemoAction:disableTitle toAlert:alert command:[[CE_SyncPeriodicVibrationReminderCmd alloc] initWithIsOpen:NO intervalMinutes:minutes]];
+            }
+            [self presentViewController:alert animated:YES completion:nil];
+            break;
+        }
+        case ProtocolDemoReadPeriodicVibrationReminder:
+            [self sendProtocolDemoCommand:[CE_RequestPeriodicVibrationReminderCmd new] title:title];
+            break;
+        case ProtocolDemoSetCounterResetMode: {
+            if (self.resetModePending) {
+                [self appendLog:NSLocalizedString(@"176 Waiting for device configuration.", nil) direction:@"INFO"];
+                break;
+            }
+            NSString *hint = NSLocalizedString(@"In mode 1 (With App), tap Send Save Success as soon as the count is saved. K88 waits 3 seconds after sending 177. If the reply arrives late, K88 keeps the count.", nil);
+            NSString *message = self.resetModeLabel.length ? [NSString stringWithFormat:@"%@\n\n%@", self.resetModeLabel, hint] : hint;
+            UIAlertController *alert = [self protocolDemoAlert:title message:message];
+            __weak typeof(self) weakSelf = self;
+            [alert addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"1 · With App", nil) style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+                [weakSelf sendCounterResetMode:@(CECounterResetModeWithApp)];
+            }]];
+            [alert addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"2 · Without App", nil) style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+                [weakSelf sendCounterResetMode:@(CECounterResetModeWithoutApp)];
+            }]];
+            [self presentViewController:alert animated:YES completion:nil];
+            break;
+        }
+        case ProtocolDemoReadCounterResetMode:
+            [self sendCounterResetMode:nil];
+            break;
+        case ProtocolDemoSetCounterVibrationConfig:
+            [self presentProtocolDemoCounterVibrationConfig:title];
+            break;
+        case ProtocolDemoReadCounterVibrationConfig:
+            [self readCounterVibrationExpecting:nil];
+            break;
+        case ProtocolDemoSendCounterSaveSuccess:
+            [self sendCounterSaveSuccess];
+            break;
+        case ProtocolDemoViewSavedCounts:
+            [self showSavedCounts:title];
+            break;
     }
+}
+
+// 176 的 34 B0 只确认命令，实际模式来自设备另发的 33 B0。
+- (void)sendCounterResetMode:(NSNumber *)mode {
+    CEProductK6 *product = CEProductK6.shareInstance;
+    if (product.status != ProductStatus_completed) {
+        [self appendLog:NSLocalizedString(@"Connect a device before sending the command.", nil) direction:@"ERR"];
+        return;
+    }
+    if (self.resetModePending) {
+        [self appendLog:NSLocalizedString(@"176 Waiting for device configuration.", nil) direction:@"INFO"];
+        return;
+    }
+    BOOL setting = mode != nil;
+    CE_Cmd *command = setting ? (CE_Cmd *)[[CE_SyncCounterResetModeCmd alloc] initWithMode:mode.integerValue] : [CE_RequestCounterResetModeCmd new];
+    if (!command) { return; }
+    [self recordCommandWithTitle:setting ? NSLocalizedString(@"Set Counter Reset Mode", nil) : NSLocalizedString(@"Read Counter Reset Mode", nil)];
+    self.resetModePending = YES;
+    self.writingResetMode = setting;
+    self.resetModeLabel = nil;
+    [self.tableView reloadData];
+    NSUInteger request = ++self.resetModeRequest;
+    __weak typeof(self) weakSelf = self;
+    [product sendCmdToDevice:command complete:^(NSError *error) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            __strong typeof(weakSelf) self = weakSelf;
+            if (!self || self.resetModeRequest != request || !self.resetModePending) { return; }
+            self.writingResetMode = NO;
+            if (error) {
+                self.expectedResetMode = nil;
+                self.resetModePending = NO;
+                [self appendLog:[NSString stringWithFormat:@"176 %@", error.localizedDescription] direction:@"ERR"];
+                return;
+            }
+            if (setting) {
+                self.resetModePending = NO;
+                self.expectedResetMode = mode;
+                [self sendCounterResetMode:nil];
+                return;
+            }
+            [self appendLog:NSLocalizedString(@"176 Waiting for device configuration.", nil) direction:@"INFO"];
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 5 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
+                if (weakSelf.resetModeRequest == request && weakSelf.resetModePending) {
+                    weakSelf.resetModePending = NO;
+                    weakSelf.expectedResetMode = nil;
+                    [weakSelf appendLog:NSLocalizedString(@"176 No mode received. Read again.", nil) direction:@"ERR"];
+                }
+            });
+        });
+    }];
+}
+
+- (void)counterSavePendingChanged:(NSNotification *)notification {
+    [self updateCounterSaveButton];
+}
+
+- (void)updateCounterSaveButton {
+    NSDictionary *request = DataReceiver.shared.pendingCounterSave;
+    if (self.sp.peripheral && self.sp.peripheral != CEProductK6.shareInstance.peripheral) {
+        request = nil;
+    }
+    self.counterSaveRequest = request;
+    self.counterSaveButton.hidden = !request;
+    if (request) {
+        NSString *title = [NSString stringWithFormat:NSLocalizedString(@"177 · %@ counts · Send Save Success", nil), request[@"counterNum"]];
+        [self.counterSaveButton setTitle:title forState:UIControlStateNormal];
+    }
+    [self.view setNeedsLayout];
+}
+
+- (void)sendCounterSaveSuccess {
+    if ([DataReceiver.shared sendCounterSaveSuccessForRequest:self.counterSaveRequest]) {
+        [self recordCommandWithTitle:NSLocalizedString(@"Send Save Success (177)", nil)];
+    } else {
+        [self appendLog:NSLocalizedString(@"177 No pending request. In mode 1, stay connected and hold the device button for 5 seconds. Reply within 3 seconds of the request or K88 keeps the count.", nil) direction:@"INFO"];
+    }
+}
+
+- (void)showSavedCounts:(NSString *)title {
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:title message:nil preferredStyle:UIAlertControllerStyleAlert];
+    [alert addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"Close", nil) style:UIAlertActionStyleCancel handler:nil]];
+    self.savedCountsAlert = alert;
+    [self presentViewController:alert animated:YES completion:nil];
+    [self refreshSavedCounts];
+}
+
+- (void)refreshSavedCounts {
+    __weak UIAlertController *alert = self.savedCountsAlert;
+    if (!alert) { return; }
+    NSString *deviceID = self.sp.peripheral.identifier.UUIDString ?: CEProductK6.shareInstance.peripheral.identifier.UUIDString;
+    if (!deviceID.length) {
+        alert.message = NSLocalizedString(@"Select a device to view its saved counts.", nil);
+        return;
+    }
+    [DataReceiver.shared loadSavedCountsForDeviceID:deviceID completion:^(NSArray<NSDictionary *> *records, NSError *error) {
+        if (!alert) { return; }
+        if (!records.count) {
+            alert.message = error.localizedDescription ?: NSLocalizedString(@"No counts saved for this device. Select With App (mode 1) in 176. While connected, hold the device button for 5 seconds. This may reset the count. The device sends 177 automatically. This view only reads local records.", nil);
+            return;
+        }
+        NSDateFormatter *formatter = [[NSDateFormatter alloc] init];
+        formatter.dateFormat = @"yyyy-MM-dd HH:mm:ss";
+        NSMutableArray *lines = [NSMutableArray arrayWithObject:NSLocalizedString(@"Latest local records (up to 10, newest first)", nil)];
+        for (NSDictionary *record in records) {
+            NSDictionary *data = record[@"data"];
+            NSString *date = [formatter stringFromDate:record[@"date"]];
+            [lines addObject:[NSString stringWithFormat:NSLocalizedString(@"%@\nRound %@ · Request %@ · Count %@", nil),
+                              date, data[@"roundNumber"], data[@"requestNumber"], data[@"counterNum"]]];
+        }
+        alert.message = [lines componentsJoinedByString:@"\n\n"];
+    }];
 }
 
 - (UIAlertController *)protocolDemoAlert:(NSString *)title message:(NSString *)message {
@@ -599,6 +877,176 @@ typedef NS_ENUM(NSUInteger, ProtocolDemoRow) {
             sendForSlot(0);
         }]];
     }
+    [self presentViewController:alert animated:YES completion:nil];
+}
+
+- (void)presentProtocolDemoVibrationConfig:(NSString *)title {
+    NSString *message = NSLocalizedString(@"Strength 1–3, repeats 1–20, vibration 150–10000 ms, pause 0–1000 ms.", nil);
+    UIAlertController *alert = [self protocolDemoAlert:title message:message];
+    NSArray<NSString *> *labels = @[NSLocalizedString(@"Strength", nil),
+                                   NSLocalizedString(@"Repeat Count", nil),
+                                   NSLocalizedString(@"Vibration Duration (ms)", nil),
+                                   NSLocalizedString(@"Pause Duration (ms)", nil)];
+    NSArray<NSString *> *defaults = @[@"3", @"5", @"500", @"400"];
+    for (NSUInteger index = 0; index < labels.count; index++) {
+        [alert addTextFieldWithConfigurationHandler:^(UITextField *field) {
+            field.placeholder = labels[index];
+            field.text = defaults[index];
+            field.keyboardType = UIKeyboardTypeNumberPad;
+        }];
+    }
+
+    __weak typeof(self) weakSelf = self;
+    __weak UIAlertController *weakAlert = alert;
+    [alert addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"Apply", nil) style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action) {
+        NSArray<UITextField *> *fields = weakAlert.textFields;
+        NSInteger strength = 0, repeats = 0, duration = 0, pause = 0;
+        CE_SyncVibrationConfigCmd *command = nil;
+        if (fields.count == 4 &&
+            ProtocolDemoReadInteger(fields[0], &strength) &&
+            ProtocolDemoReadInteger(fields[1], &repeats) &&
+            ProtocolDemoReadInteger(fields[2], &duration) &&
+            ProtocolDemoReadInteger(fields[3], &pause)) {
+            command = [[CE_SyncVibrationConfigCmd alloc] initWithStrengthLevel:strength repeatCount:repeats durationMs:duration pauseMs:pause];
+        }
+        if (!command) {
+            [weakSelf appendLog:message direction:@"ERR"];
+            return;
+        }
+        [weakSelf sendProtocolDemoCommand:command title:title];
+    }]];
+    [self presentViewController:alert animated:YES completion:nil];
+}
+
+- (void)counterVibrationStatusChanged:(NSNotification *)note {
+    if ([note.object integerValue] == ProductStatus_completed) { return; }
+    self.resetModeRequest++;
+    self.writingResetMode = NO;
+    self.resetModeLabel = nil;
+    self.resetModePending = NO;
+    self.expectedResetMode = nil;
+    [self.tableView reloadData];
+    self.counterVibrationRequest++;
+    self.writingCounterVibration = NO;
+    self.awaitingCounterVibration = NO;
+    self.expectedCounterInterval = nil;
+    [self.counterVibrationAlert dismissViewControllerAnimated:YES completion:nil];
+    self.counterVibrationAlert = nil;
+}
+
+- (BOOL)counterVibrationBusy {
+    if (!self.awaitingCounterVibration && !self.writingCounterVibration) { return NO; }
+    [self appendLog:NSLocalizedString(@"178 Waiting for the current operation to finish.", nil) direction:@"INFO"];
+    return YES;
+}
+
+- (void)showCounterVibrationStatus:(NSString *)status {
+    // 设备配置的流水号与查询可能不同。先等本轮读完，再允许提交新设置。
+    for (UIAlertAction *action in self.counterVibrationAlert.actions) {
+        if (action.style != UIAlertActionStyleCancel) {
+            action.enabled = !self.awaitingCounterVibration;
+        }
+    }
+    NSString *hint = NSLocalizedString(@"Default vibrates at 33, 66, 99 and 100 every 100 presses. Custom counts from the next press without resetting the counter.", nil);
+    self.counterVibrationAlert.message = [NSString stringWithFormat:@"%@\n\n%@", status, hint];
+}
+
+- (void)counterVibrationError:(NSString *)message {
+    self.awaitingCounterVibration = NO;
+    self.expectedCounterInterval = nil;
+    [self showCounterVibrationStatus:message];
+    [self appendLog:message direction:@"ERR"];
+}
+
+- (void)readCounterVibrationExpecting:(NSNumber *)expected {
+    if ([self counterVibrationBusy]) { return; }
+    CEProductK6 *product = CEProductK6.shareInstance;
+    if (product.status != ProductStatus_completed) {
+        [self counterVibrationError:NSLocalizedString(@"Connect a device before sending the command.", nil)];
+        return;
+    }
+    self.awaitingCounterVibration = YES;
+    self.expectedCounterInterval = expected;
+    NSUInteger request = ++self.counterVibrationRequest;
+    [self recordCommandWithTitle:NSLocalizedString(@"Read Counter Vibration", nil)];
+    [self showCounterVibrationStatus:NSLocalizedString(@"Reading device configuration…", nil)];
+    __weak typeof(self) weakSelf = self;
+    [product sendCmdToDevice:[CE_RequestCounterVibrationConfigCmd new] complete:^(NSError *error) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (weakSelf.counterVibrationRequest != request || !weakSelf.awaitingCounterVibration) { return; }
+            if (error) {
+                [weakSelf counterVibrationError:error.localizedDescription];
+                return;
+            }
+            // 34 B2 只表示设备已应答，真正的配置由 33 B2 另行返回。
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 5 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
+                if (weakSelf.counterVibrationRequest == request && weakSelf.awaitingCounterVibration) {
+                    [weakSelf counterVibrationError:NSLocalizedString(@"178 No configuration received. Read again.", nil)];
+                }
+            });
+        });
+    }];
+}
+
+- (void)setCounterVibrationInterval:(NSInteger)interval {
+    if ([self counterVibrationBusy]) { return; }
+    CECounterVibrationMode mode = interval == 0 ? CECounterVibrationModeDefault : CECounterVibrationModeCustom;
+    CE_SyncCounterVibrationConfigCmd *command = [[CE_SyncCounterVibrationConfigCmd alloc] initWithMode:mode interval:interval];
+    CEProductK6 *product = CEProductK6.shareInstance;
+    if (!command) {
+        [self counterVibrationError:NSLocalizedString(@"178 Enter an interval of 1–99999 presses.", nil)];
+        return;
+    }
+    if (product.status != ProductStatus_completed) {
+        [self counterVibrationError:NSLocalizedString(@"Connect a device before sending the command.", nil)];
+        return;
+    }
+    self.writingCounterVibration = YES;
+    self.expectedCounterInterval = nil;
+    NSUInteger request = ++self.counterVibrationRequest;
+    [self recordCommandWithTitle:NSLocalizedString(@"Set Counter Vibration", nil)];
+    __weak typeof(self) weakSelf = self;
+    [product sendCmdToDevice:command complete:^(NSError *error) {
+        // 让 SDK 完成当前发送队列的出队，再读回本次设置。
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (weakSelf.counterVibrationRequest != request) { return; }
+            weakSelf.writingCounterVibration = NO;
+            if (error) {
+                [weakSelf counterVibrationError:error.localizedDescription];
+                return;
+            }
+            [weakSelf readCounterVibrationExpecting:@(interval)];
+        });
+    }];
+}
+
+- (void)presentProtocolDemoCounterVibrationConfig:(NSString *)title {
+    if ([self counterVibrationBusy]) { return; }
+    if (CEProductK6.shareInstance.status != ProductStatus_completed) {
+        [self appendLog:NSLocalizedString(@"Connect a device before sending the command.", nil) direction:@"ERR"];
+        return;
+    }
+    UIAlertController *alert = [self protocolDemoAlert:title message:nil];
+    self.counterVibrationAlert = alert;
+    [alert addTextFieldWithConfigurationHandler:^(UITextField *field) {
+        field.placeholder = NSLocalizedString(@"New interval (1–99999 presses)", nil);
+        field.keyboardType = UIKeyboardTypeNumberPad;
+    }];
+    __weak typeof(self) weakSelf = self;
+    __weak UIAlertController *weakAlert = alert;
+    [alert addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"Default Mode", nil) style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action) {
+        [weakSelf setCounterVibrationInterval:0];
+    }]];
+    [alert addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"Custom Mode", nil) style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action) {
+        NSInteger interval = 0;
+        if (!ProtocolDemoReadInteger(weakAlert.textFields.firstObject, &interval) || interval < 1 || interval > 99999) {
+            [weakSelf appendLog:NSLocalizedString(@"178 Enter an interval of 1–99999 presses.", nil) direction:@"ERR"];
+            return;
+        }
+        [weakSelf setCounterVibrationInterval:interval];
+    }]];
+    // 回读结果只写入弹窗说明，不覆盖用户正在输入的新间隔。
+    [self readCounterVibrationExpecting:nil];
     [self presentViewController:alert animated:YES completion:nil];
 }
 

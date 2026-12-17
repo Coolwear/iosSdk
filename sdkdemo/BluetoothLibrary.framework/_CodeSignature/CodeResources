@@ -10,7 +10,7 @@
 		</data>
 		<key>Headers/BluetoothLibrary.h</key>
 		<data>
-		g6DMgFwCmvs19TuwS5brsY/q/C4=
+		Jhv8hjh4ucbZ4UzcsfkVHIUQLrk=
 		</data>
 		<key>Headers/CECharacteristicManager.h</key>
 		<data>
@@ -30,7 +30,7 @@
 		</data>
 		<key>Headers/CEProductK6.h</key>
 		<data>
-		HRnmYVp0ax/1VBzXDa3XG86d7Y4=
+		Vm+c25x0csITUNwrBuBYWhBFiBc=
 		</data>
 		<key>Headers/CEReceiveObj.h</key>
 		<data>
@@ -112,6 +112,14 @@
 		<data>
 		DaLt383a9YD+zoJccraN9iybNC0=
 		</data>
+		<key>Headers/CE_RequestCounterResetModeCmd.h</key>
+		<data>
+		StTOgsVVA2ER0CKQAJZ74W8/N0Y=
+		</data>
+		<key>Headers/CE_RequestCounterVibrationConfigCmd.h</key>
+		<data>
+		5StVcbn6lO0xw8SJo0/XJoZp6gY=
+		</data>
 		<key>Headers/CE_RequestDevInfoCmd.h</key>
 		<data>
 		6LXIQc0l8ZhRo3hrJQq+Znknt9Q=
@@ -152,6 +160,10 @@
 		<data>
 		At/KSbGpv3kScK6S56jK5IvsOQE=
 		</data>
+		<key>Headers/CE_RequestPeriodicVibrationReminderCmd.h</key>
+		<data>
+		A7onIk3lKW44rowdYh3GyLbIw18=
+		</data>
 		<key>Headers/CE_RequestSettingButtonFunCmd.h</key>
 		<data>
 		VVkPinXp/aug28GQLju34h5S+C0=
@@ -171,6 +183,10 @@
 		<key>Headers/CE_RequestUserInfo.h</key>
 		<data>
 		sIHoYg2zAlbITdq7wVEtHRRSS2o=
+		</data>
+		<key>Headers/CE_RequestVibrationConfigCmd.h</key>
+		<data>
+		6LIVyz4goYRvUsOasVOpXRCRYtE=
 		</data>
 		<key>Headers/CE_SendGPSDataCmd.h</key>
 		<data>
@@ -215,6 +231,18 @@
 		<key>Headers/CE_SyncContactCmd.h</key>
 		<data>
 		dC1sqKT8tMu44N4Yq5drau+DLxU=
+		</data>
+		<key>Headers/CE_SyncCounterResetModeCmd.h</key>
+		<data>
+		CVuJsinOMv72kAQFnHIbGhoM4/Y=
+		</data>
+		<key>Headers/CE_SyncCounterSaveResultCmd.h</key>
+		<data>
+		ixocyrwTNSx+YPD4SEiLUUxvFS0=
+		</data>
+		<key>Headers/CE_SyncCounterVibrationConfigCmd.h</key>
+		<data>
+		HUBSOS9Jt8d+vTV13vMUDFXl874=
 		</data>
 		<key>Headers/CE_SyncCustomFaceCmd.h</key>
 		<data>
@@ -296,6 +324,10 @@
 		<data>
 		h7aozJ+ijjrf+FiuriPFiImdsq8=
 		</data>
+		<key>Headers/CE_SyncPeriodicVibrationReminderCmd.h</key>
+		<data>
+		lx7Ss1dDX3BzDwF0VmDqARpSXbk=
+		</data>
 		<key>Headers/CE_SyncPhoneControlCmd.h</key>
 		<data>
 		wPEh2RzKvWUn8wTyY+lahScLtmM=
@@ -343,6 +375,10 @@
 		<key>Headers/CE_SyncVibrateCmd.h</key>
 		<data>
 		p7gjDVjRCjFUXBE+/xbVLEILQu8=
+		</data>
+		<key>Headers/CE_SyncVibrationConfigCmd.h</key>
+		<data>
+		rSx43DntqtYiua9/ooLCbJW5Vfw=
 		</data>
 		<key>Headers/CE_SyncWatchFaceCmd.h</key>
 		<data>
@@ -394,7 +430,7 @@
 		</data>
 		<key>Headers/FuncType.h</key>
 		<data>
-		ovEzoK9/pBfIiw5VxzQE4FgvqDM=
+		kw+Ky7DLqK3rAr9apf6cDapJF94=
 		</data>
 		<key>Headers/ImageColorConvertHelper.h</key>
 		<data>
@@ -486,7 +522,7 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			GpLBsH603uvKugYfHpoMsz3xM7KjDZl9ka4RuIKJXQs=
+			xeg/phmsyJOIFIjPShiizsM7fH384YK7mcoKNQdgXtQ=
 			</data>
 		</dict>
 		<key>Headers/CECharacteristicManager.h</key>
@@ -521,7 +557,7 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			08mRqrTjjD9jqmwkKPAbQQSJjrcYcXWnjFtBw0+JlEA=
+			tSv3+asoJUZ4WBFY3Opta4O+1PBxjo3D1Wn7Uhsenzo=
 			</data>
 		</dict>
 		<key>Headers/CEReceiveObj.h</key>
@@ -664,6 +700,20 @@
 			9vRARL/Nnz/cSfLWjcvAdWRcwT2XZOscCtp4vt5aEzg=
 			</data>
 		</dict>
+		<key>Headers/CE_RequestCounterResetModeCmd.h</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			SsP5l5ierJzmKiwlBzpQHpQB537Ul5NK5p3X2EW+XIQ=
+			</data>
+		</dict>
+		<key>Headers/CE_RequestCounterVibrationConfigCmd.h</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			ngzzMF71kFZxwugFCD4viLsUorjVemfWnGVDLa2K2wY=
+			</data>
+		</dict>
 		<key>Headers/CE_RequestDevInfoCmd.h</key>
 		<dict>
 			<key>hash2</key>
@@ -734,6 +784,13 @@
 			xbOtPrmK79c0uW8M5pEMzJYlNBku686gW5YQVHPlkrE=
 			</data>
 		</dict>
+		<key>Headers/CE_RequestPeriodicVibrationReminderCmd.h</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			/RL2r+CS5ONOdaI5owdd1BaQUyAQHbNkThrmGmDpYPY=
+			</data>
+		</dict>
 		<key>Headers/CE_RequestSettingButtonFunCmd.h</key>
 		<dict>
 			<key>hash2</key>
@@ -767,6 +824,13 @@
 			<key>hash2</key>
 			<data>
 			Weud/SYEQTj8R1cWNbH9Dgka9qMQH4k539XberLfFjo=
+			</data>
+		</dict>
+		<key>Headers/CE_RequestVibrationConfigCmd.h</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			N7FCwf0pMQ1Us6ONPbluowW1seoZsIBLp2VEMhKMHQo=
 			</data>
 		</dict>
 		<key>Headers/CE_SendGPSDataCmd.h</key>
@@ -844,6 +908,27 @@
 			<key>hash2</key>
 			<data>
 			R5NpKzhydSejKwTBAgwbUmlYK+x9iXiTygtQaATcWRc=
+			</data>
+		</dict>
+		<key>Headers/CE_SyncCounterResetModeCmd.h</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			uJCIba7sP6xsMOrGnqlStVY7lxdOWz+HN54f9/zR26A=
+			</data>
+		</dict>
+		<key>Headers/CE_SyncCounterSaveResultCmd.h</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			tyUghXyYLSJuyiPl8vHOA+xjRTnkQTA6ko2D3ynWdi0=
+			</data>
+		</dict>
+		<key>Headers/CE_SyncCounterVibrationConfigCmd.h</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			giUBsnIu451n5HRSjnwviRp3P7qYskCvJ6XKHhvXksg=
 			</data>
 		</dict>
 		<key>Headers/CE_SyncCustomFaceCmd.h</key>
@@ -986,6 +1071,13 @@
 			qXBjwiLogSatcCIrJQLh6XALvEI29lCQbCnk8QqTgT4=
 			</data>
 		</dict>
+		<key>Headers/CE_SyncPeriodicVibrationReminderCmd.h</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			TSG+rMFA0mbvBvOF6zCe9TuoeXBSJzN5rfCys0UE8Ek=
+			</data>
+		</dict>
 		<key>Headers/CE_SyncPhoneControlCmd.h</key>
 		<dict>
 			<key>hash2</key>
@@ -1068,6 +1160,13 @@
 			<key>hash2</key>
 			<data>
 			GFHUg9Wup0R5Yip/OIBVJmsaGhTkX6IHUXw7DxDN5wM=
+			</data>
+		</dict>
+		<key>Headers/CE_SyncVibrationConfigCmd.h</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			eETZhibp+nJOPfxek3o0yDkgTX6O53DmSUi2d30gi6o=
 			</data>
 		</dict>
 		<key>Headers/CE_SyncWatchFaceCmd.h</key>
@@ -1158,7 +1257,7 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			rzz3E8gZkuCWo+Y6H4rdUjoao42cfv6gv017phXgcM0=
+			ucNLjh9Q3zVKhBJvf/XqG32tqMInFffoc1uVPYL6BwE=
 			</data>
 		</dict>
 		<key>Headers/ImageColorConvertHelper.h</key>

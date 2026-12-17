@@ -2,6 +2,13 @@
 
 本文档记录 CoolWear iOS SDK、Demo 以及配套文档的重要修改。
 
+## 2026-12-17
+
+- K88 新增振动参数（174）、周期振动提醒（175）、计数器重置模式（176）、计数振动（178）的设置和查询。
+- SDK 的 `deviceLogEnabled` 默认关闭设备日志（250）的控制台输出，Demo 接收区过滤这类日志。协议应答和 App 通知仍正常发送。
+- sdk路径里面的sdk.zip压缩包，XCFramework是不带HealthKit，BluetoothLibrary.framework带苹果健康
+- 中英文指南和 Demo 使用指南分别补充设置、查询和设备上报示例。
+
 ## 2026-12-09
 
 - 增加皮肤温度主动测量命令 `CE_SyncBodyTempCmd`（`46 / 0x2E`），支持开始和停止，并解析实时温度上报。Demo 增加测量入口，中英文指南同步更新。

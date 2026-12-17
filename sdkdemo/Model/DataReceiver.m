@@ -9,7 +9,65 @@
 #import "DeviceInfoModel.h"
 #import <BluetoothLibrary/BluetoothLibrary.h>
 
-@implementation DataReceiver
+static NSDictionary *CEReceivedDataWithoutDeviceLogs(NSDictionary *receiveData) {
+    K6_DataFuncType dataType = [receiveData[@"DataType"] integerValue];
+    if (dataType == DATA_TYPE_DLOG_DATA) {
+        return nil;
+    }
+
+    NSArray<NSDictionary *> *items = receiveData[@"Data"];
+    if (dataType != DATA_TYPE_DEV_SYNC || ![items isKindOfClass:NSArray.class]) {
+        return receiveData;
+    }
+
+    NSMutableArray<NSDictionary *> *filteredItems = [NSMutableArray arrayWithCapacity:items.count];
+    BOOL didFilterDeviceLogs = NO;
+    for (NSDictionary *item in items) {
+        NSDictionary *filteredItem = CEReceivedDataWithoutDeviceLogs(item);
+        didFilterDeviceLogs = didFilterDeviceLogs || filteredItem != item;
+        if (filteredItem) {
+            [filteredItems addObject:filteredItem];
+        }
+    }
+
+    if (!didFilterDeviceLogs) {
+        return receiveData;
+    }
+    if (filteredItems.count == 0) {
+        return nil;
+    }
+
+    NSMutableDictionary *filteredData = [receiveData mutableCopy];
+    filteredData[@"Data"] = filteredItems;
+    return filteredData;
+}
+
+// 同一台设备的同一请求写回同一文件，重发不会产生重复记录。
+static BOOL CESaveCounterRequest(NSDictionary *data, NSString *deviceID, NSError **error) {
+    if (!deviceID.length) { return NO; }
+    NSURL *folder = [NSFileManager.defaultManager URLForDirectory:NSApplicationSupportDirectory
+                                                       inDomain:NSUserDomainMask
+                                              appropriateForURL:nil create:YES error:error];
+    if (!folder) { return NO; }
+    NSString *name = [NSString stringWithFormat:@"Counter-%@-%@-%@.plist",
+                      deviceID, data[@"roundNumber"], data[@"requestNumber"]];
+    return [data writeToURL:[folder URLByAppendingPathComponent:name] error:error];
+}
+
+static void CELogCounterResult(NSString *message, NSString *direction) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [NSNotificationCenter.defaultCenter postNotificationName:@"CEOriginalDataLog" object:nil
+                                                       userInfo:@{@"direction": direction, @"data": message}];
+    });
+}
+
+NSNotificationName const CECounterSavePendingDidChange = @"CECounterSavePendingDidChange";
+
+@implementation DataReceiver {
+    dispatch_queue_t _counterSaveQueue;
+    NSDictionary *_counterSaveRequest;
+    __weak CBPeripheral *_counterPeripheral;
+}
 
 + (instancetype)shared{
     static DataReceiver *single = nil;
@@ -23,6 +81,7 @@
 
 - (instancetype)_init {
     if (self = [super init]) {
+        _counterSaveQueue = dispatch_queue_create("com.coolwear.demo.counter-save", DISPATCH_QUEUE_SERIAL);
         [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(receiveBleData:) name:CEProductK6ReceiveDataNoticeKey object:nil];
         [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(bluetoothStatusChanged:) name:ProductStatusChangeNoticeKey object:nil];
 //        [self initSubject];
@@ -30,11 +89,129 @@
     return self;
 }
 
+- (void)loadSavedCountsForDeviceID:(NSString *)deviceID
+                         completion:(void (^)(NSArray<NSDictionary *> *, NSError *))completion {
+    // 与保存共用串行队列，确保刚收到的 177 已完成写入。
+    dispatch_async(_counterSaveQueue, ^{
+        NSFileManager *manager = NSFileManager.defaultManager;
+        NSError *error = nil;
+        NSURL *folder = [manager URLForDirectory:NSApplicationSupportDirectory inDomain:NSUserDomainMask
+                                appropriateForURL:nil create:YES error:&error];
+        NSArray *keys = @[NSURLContentModificationDateKey, NSURLIsRegularFileKey];
+        NSArray<NSURL *> *files = folder ? [manager contentsOfDirectoryAtURL:folder includingPropertiesForKeys:keys
+                                                                   options:NSDirectoryEnumerationSkipsHiddenFiles error:&error] : nil;
+        NSString *prefix = [NSString stringWithFormat:@"Counter-%@-", deviceID];
+        NSMutableArray<NSDictionary *> *records = [NSMutableArray array];
+        for (NSURL *file in files) {
+            if (![file.lastPathComponent hasPrefix:prefix] || ![file.pathExtension isEqualToString:@"plist"]) { continue; }
+            NSDictionary *attributes = [file resourceValuesForKeys:keys error:nil];
+            NSDate *date = attributes[NSURLContentModificationDateKey];
+            if (!date || ![attributes[NSURLIsRegularFileKey] boolValue]) { continue; }
+            [records addObject:@{@"file": file, @"date": date}];
+        }
+        [records sortUsingDescriptors:@[[NSSortDescriptor sortDescriptorWithKey:@"date" ascending:NO]]];
+        NSMutableArray *recent = [NSMutableArray array];
+        for (NSDictionary *record in records) {
+            NSDictionary *data = [NSDictionary dictionaryWithContentsOfURL:record[@"file"] error:&error];
+            if (![data[@"roundNumber"] isKindOfClass:NSNumber.class] ||
+                ![data[@"requestNumber"] isKindOfClass:NSNumber.class] ||
+                ![data[@"counterNum"] isKindOfClass:NSNumber.class]) { continue; }
+            [recent addObject:@{@"date": record[@"date"], @"data": data}];
+            if (recent.count == 10) { break; }
+        }
+        dispatch_async(dispatch_get_main_queue(), ^{
+            completion(recent, recent.count ? nil : error);
+        });
+    });
+}
+
+// 177 的接收确认由 SDK 发送。只有本地写入成功且用户点击后，Demo 才发 31 B1 的 01。
+- (void)updatePendingCounterSave:(NSDictionary *)request {
+    if (_pendingCounterSave == request) { return; }
+    _pendingCounterSave = request;
+    [NSNotificationCenter.defaultCenter postNotificationName:CECounterSavePendingDidChange object:self];
+}
+
+- (BOOL)canReplyToCounterSave:(NSDictionary *)request {
+    CEProductK6 *product = CEProductK6.shareInstance;
+    return request && request == _counterSaveRequest && _counterPeripheral &&
+           _counterPeripheral == product.peripheral && product.status == ProductStatus_completed;
+}
+
+- (void)receiveCounterSaveRequest:(NSDictionary *)data {
+    if (![data isKindOfClass:NSDictionary.class]) { return; }
+    NSNumber *roundID = data[@"roundNumber"];
+    NSNumber *requestID = data[@"requestNumber"];
+    NSNumber *count = data[@"counterNum"];
+    if (!roundID || !requestID || !count) { return; }
+
+    CBPeripheral *peripheral = CEProductK6.shareInstance.peripheral;
+    NSString *deviceID = peripheral.identifier.UUIDString;
+    NSDictionary *request = @{@"roundNumber": roundID, @"requestNumber": requestID, @"counterNum": count};
+    // K88 从发出请求起等待 3 秒，Demo 不限制发送时间。重发相同请求时不重复保存或再次开放已确认的按钮。
+    if (_counterPeripheral == peripheral && [_counterSaveRequest isEqualToDictionary:request]) { return; }
+
+    _counterSaveRequest = request;
+    _counterPeripheral = peripheral;
+    [self updatePendingCounterSave:nil];
+
+    dispatch_async(_counterSaveQueue, ^{
+        NSError *error = nil;
+        BOOL saved = CESaveCounterRequest(request, deviceID, &error);
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (self->_counterSaveRequest != request) { return; }
+            if (![self canReplyToCounterSave:request]) {
+                CELogCounterResult(NSLocalizedString(@"177 Connection changed. No reply sent.", nil), @"ERR");
+                return;
+            }
+            if (!saved) {
+                self->_counterSaveRequest = nil;
+                CELogCounterResult(error.localizedDescription ?: NSLocalizedString(@"Counter save failed (02)", nil), @"ERR");
+                [self sendCounterSaveResult:request success:NO];
+                return;
+            }
+            [self updatePendingCounterSave:request];
+            CELogCounterResult(NSLocalizedString(@"177 Saved locally. Tap Send Save Success now. K88 waits 3 seconds after sending 177. A late reply will not reset the count.", nil), @"INFO");
+        });
+    });
+}
+
+- (BOOL)sendCounterSaveSuccessForRequest:(NSDictionary *)request {
+    if (!request || request != self.pendingCounterSave) { return NO; }
+    [self updatePendingCounterSave:nil];
+    if (![self canReplyToCounterSave:request]) { return NO; }
+    [self sendCounterSaveResult:request success:YES];
+    return YES;
+}
+
+- (void)sendCounterSaveResult:(NSDictionary *)request success:(BOOL)success {
+    CE_SyncCounterSaveResultCmd *reply = [[CE_SyncCounterSaveResultCmd alloc]
+        initWithRoundNumber:[request[@"roundNumber"] unsignedIntValue]
+        requestNumber:[request[@"requestNumber"] unsignedShortValue] success:success];
+    [CEProductK6.shareInstance sendCmdToDevice:reply complete:^(NSError *sendError) {
+        // 发送失败后允许设备重发，旧回调不能影响后来收到的请求。
+        if (sendError && self->_counterSaveRequest == request) {
+            self->_counterSaveRequest = nil;
+        }
+        NSString *message = sendError
+            ? [NSString stringWithFormat:NSLocalizedString(@"177 reply failed (%@)", nil), sendError.localizedDescription]
+            : NSLocalizedString(@"177 Reply sent. Check report 163 for a count of 0 to confirm the reset.", nil);
+        CELogCounterResult(message, sendError ? @"ERR" : @"DONE");
+    }];
+}
+
 - (void)receiveBleData:(NSNotification *)noti{
     
-    NSDictionary *receiveData = [noti userInfo];
+    NSDictionary *receiveData = CEReceivedDataWithoutDeviceLogs(noti.userInfo);
     NSDictionary *data = receiveData[@"Data"];
     if (!data) {
+        // 异常的 176 / 178 回包没有 Data，通知界面显示错误，不写入数据模型。
+        NSInteger type = [receiveData[@"DataType"] integerValue];
+        if (type == DATA_TYPE_COUNTER_RESET_MODE || type == DATA_TYPE_COUNTER_VIBRATION_CONFIG) {
+            dispatch_async(dispatch_get_main_queue(), ^{
+                [NSNotificationCenter.defaultCenter postNotificationName:@"DataReceivceFinish" object:nil userInfo:receiveData];
+            });
+        }
         return;
     }
     
@@ -171,6 +348,9 @@
         case DATA_TYPE_MOTION_DATA: {
 
         }
+            break;
+        case DATA_TYPE_COUNTER_SAVE_REQUEST:
+            [self receiveCounterSaveRequest:data];
             break;
         case DATA_TYPE_COUNTER: {
 
@@ -315,11 +495,22 @@
     
 //    [self stopTimer];
     NSInteger status = [noti.object intValue];
+    // 设备快速重连时可能复用原来的 CBPeripheral，旧请求不能跨连接回复。
+    if (status != ProductStatus_completed) {
+        _counterSaveRequest = nil;
+        _counterPeripheral = nil;
+        [self updatePendingCounterSave:nil];
+    }
     if ([[noti object] intValue] < ProductStatus_connected) {
 //        [self findPhoneForOnoff:NO];
     }
     
-    if ([[noti object] intValue] == ProductStatus_completed) {
+    if (status == ProductStatus_completed) {
+        CEProductK6 *product = CEProductK6.shareInstance;
+        NSString *uuid = product.peripheral.identifier.UUIDString;
+        if (uuid.length > 0 && ![uuid isEqualToString:product.lastConnectUUId]) {
+            [product saveConnectedUUid];
+        }
         [self syncData];
 //        [WeatherManager.shared update];
     }

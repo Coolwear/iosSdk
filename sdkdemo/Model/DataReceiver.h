@@ -9,6 +9,8 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+FOUNDATION_EXPORT NSNotificationName const CECounterSavePendingDidChange;
+
 @interface DataReceiver : NSObject
 
 @property (nonatomic, assign) BOOL isFirstPaired; // 是否为首次连接配对(首次连接有震动)
@@ -35,6 +37,14 @@ NS_ASSUME_NONNULL_BEGIN
 + (instancetype)shared;
 
 - (void)syncData;
+
+/// 仅允许确认当前连接下最近一条已保存的 177 请求，回复后失效。
+@property (nonatomic, strong, readonly, nullable) NSDictionary *pendingCounterSave;
+- (BOOL)sendCounterSaveSuccessForRequest:(nullable NSDictionary *)request;
+
+/// 只读本机保存的 177 记录，按最近写入时间倒序，主线程返回。
+- (void)loadSavedCountsForDeviceID:(NSString *)deviceID
+                         completion:(void (^)(NSArray<NSDictionary *> *records, NSError * _Nullable error))completion;
 
 @end
 

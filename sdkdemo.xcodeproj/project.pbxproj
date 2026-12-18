@@ -84,12 +84,14 @@
 		9FCAA6CC28D9B39900517DA5 /* sdkdemoUITests.m in Sources */ = {isa = PBXBuildFile; fileRef = 9FCAA6CB28D9B39900517DA5 /* sdkdemoUITests.m */; };
 		9FCAA6CE28D9B39900517DA5 /* sdkdemoUITestsLaunchTests.m in Sources */ = {isa = PBXBuildFile; fileRef = 9FCAA6CD28D9B39900517DA5 /* sdkdemoUITestsLaunchTests.m */; };
 		9FCAA71D28D9C4FC00517DA5 /* FuncListViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 9FCAA71C28D9C4FC00517DA5 /* FuncListViewController.m */; };
+		8AB41810B020412E9DA08203 /* PrayerDemoViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 8AB41810B020412E9DA08202 /* PrayerDemoViewController.m */; };
 		9FDB554F28DAA5F90021DF4C /* LoadingHUD.m in Sources */ = {isa = PBXBuildFile; fileRef = 9FDB554E28DAA5F90021DF4C /* LoadingHUD.m */; };
 		9FDB555228DAAB8C0021DF4C /* DialViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 9FDB555128DAAB8C0021DF4C /* DialViewController.m */; };
 		9FDB555428DAAEE00021DF4C /* loading.gif in Resources */ = {isa = PBXBuildFile; fileRef = 9FDB555328DAAEE00021DF4C /* loading.gif */; };
 		9FDB555728DAB3850021DF4C /* CustomDialViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 9FDB555628DAB3850021DF4C /* CustomDialViewController.m */; };
 		9FDB556D28DABAFD0021DF4C /* BaseFuncViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 9FDB556C28DABAFD0021DF4C /* BaseFuncViewController.m */; };
 		9FDB558228DAF6610021DF4C /* DataReceiver.m in Sources */ = {isa = PBXBuildFile; fileRef = 9FDB558128DAF6610021DF4C /* DataReceiver.m */; };
+		B70001831A11E9100018B703 /* CounterHistoryStore.m in Sources */ = {isa = PBXBuildFile; fileRef = B70001831A11E9100018B702 /* CounterHistoryStore.m */; };
 		9FDB558C28DB14B10021DF4C /* DataManager.m in Sources */ = {isa = PBXBuildFile; fileRef = 9FDB558B28DB14B10021DF4C /* DataManager.m */; };
 		C4B3C66C2C3B77A500CB8C5B /* AppDelegate+CE.m in Sources */ = {isa = PBXBuildFile; fileRef = C4B3C66A2C3B77A500CB8C5B /* AppDelegate+CE.m */; };
 /* End PBXBuildFile section */
@@ -231,7 +233,9 @@
 		9FCAA6CB28D9B39900517DA5 /* sdkdemoUITests.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = sdkdemoUITests.m; sourceTree = "<group>"; };
 		9FCAA6CD28D9B39900517DA5 /* sdkdemoUITestsLaunchTests.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = sdkdemoUITestsLaunchTests.m; sourceTree = "<group>"; };
 		9FCAA71B28D9C4FC00517DA5 /* FuncListViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = FuncListViewController.h; sourceTree = "<group>"; };
+		8AB41810B020412E9DA08201 /* PrayerDemoViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = PrayerDemoViewController.h; sourceTree = "<group>"; };
 		9FCAA71C28D9C4FC00517DA5 /* FuncListViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = FuncListViewController.m; sourceTree = "<group>"; };
+		8AB41810B020412E9DA08202 /* PrayerDemoViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = PrayerDemoViewController.m; sourceTree = "<group>"; };
 		9FDB554D28DAA5F90021DF4C /* LoadingHUD.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LoadingHUD.h; sourceTree = "<group>"; };
 		9FDB554E28DAA5F90021DF4C /* LoadingHUD.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = LoadingHUD.m; sourceTree = "<group>"; };
 		9FDB555028DAAB8C0021DF4C /* DialViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = DialViewController.h; sourceTree = "<group>"; };
@@ -242,7 +246,9 @@
 		9FDB556B28DABAFD0021DF4C /* BaseFuncViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = BaseFuncViewController.h; sourceTree = "<group>"; };
 		9FDB556C28DABAFD0021DF4C /* BaseFuncViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = BaseFuncViewController.m; sourceTree = "<group>"; };
 		9FDB558028DAF6610021DF4C /* DataReceiver.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = DataReceiver.h; sourceTree = "<group>"; };
+		B70001831A11E9100018B701 /* CounterHistoryStore.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = CounterHistoryStore.h; sourceTree = "<group>"; };
 		9FDB558128DAF6610021DF4C /* DataReceiver.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = DataReceiver.m; sourceTree = "<group>"; };
+		B70001831A11E9100018B702 /* CounterHistoryStore.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = CounterHistoryStore.m; sourceTree = "<group>"; };
 		9FDB558328DAF6F10021DF4C /* PrefixHeader.pch */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = PrefixHeader.pch; sourceTree = "<group>"; };
 		9FDB558A28DB14B10021DF4C /* DataManager.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = DataManager.h; sourceTree = "<group>"; };
 		9FDB558B28DB14B10021DF4C /* DataManager.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = DataManager.m; sourceTree = "<group>"; };
@@ -341,7 +347,9 @@
 				9FDB556C28DABAFD0021DF4C /* BaseFuncViewController.m */,
 				9F21FBAA28E2B29600F81279 /* ota */,
 				9FCAA71B28D9C4FC00517DA5 /* FuncListViewController.h */,
+				8AB41810B020412E9DA08201 /* PrayerDemoViewController.h */,
 				9FCAA71C28D9C4FC00517DA5 /* FuncListViewController.m */,
+				8AB41810B020412E9DA08202 /* PrayerDemoViewController.m */,
 				9F2DC0E028DC4C96000D16BC /* AlarmViewController.h */,
 				9F2DC0E128DC4C96000D16BC /* AlarmViewController.m */,
 				9F2DC0D428DBF5EE000D16BC /* AppViewController.h */,
@@ -380,7 +388,9 @@
 				9FDB558A28DB14B10021DF4C /* DataManager.h */,
 				9FDB558B28DB14B10021DF4C /* DataManager.m */,
 				9FDB558028DAF6610021DF4C /* DataReceiver.h */,
+				B70001831A11E9100018B701 /* CounterHistoryStore.h */,
 				9FDB558128DAF6610021DF4C /* DataReceiver.m */,
+				B70001831A11E9100018B702 /* CounterHistoryStore.m */,
 			);
 			path = Model;
 			sourceTree = "<group>";
@@ -745,8 +755,10 @@
 				9FB334E128E28964006BF1DA /* DeviceInfoModel.m in Sources */,
 				C4B3C66C2C3B77A500CB8C5B /* AppDelegate+CE.m in Sources */,
 				9FDB558228DAF6610021DF4C /* DataReceiver.m in Sources */,
+				B70001831A11E9100018B703 /* CounterHistoryStore.m in Sources */,
 				9F5F3C9828DDABDC002D2970 /* Result+Alamofire.swift in Sources */,
 				9FCAA71D28D9C4FC00517DA5 /* FuncListViewController.m in Sources */,
+				8AB41810B020412E9DA08203 /* PrayerDemoViewController.m in Sources */,
 				9F5F3C9028DDABDC002D2970 /* URLRequest+Alamofire.swift in Sources */,
 				9F5F3C7C28DDABDC002D2970 /* RequestInterceptor.swift in Sources */,
 				9F5F3C9928DDABDC002D2970 /* Request.swift in Sources */,

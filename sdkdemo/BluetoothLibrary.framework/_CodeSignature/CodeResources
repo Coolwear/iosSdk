@@ -10,7 +10,7 @@
 		</data>
 		<key>Headers/BluetoothLibrary.h</key>
 		<data>
-		Jhv8hjh4ucbZ4UzcsfkVHIUQLrk=
+		V2n67CLVM1Jy1kXZNyQm/igIOek=
 		</data>
 		<key>Headers/CECharacteristicManager.h</key>
 		<data>
@@ -100,6 +100,10 @@
 		<data>
 		qVfzSn1wsvflrrTdXROc/Xew/rs=
 		</data>
+		<key>Headers/CE_RequestAutoScreenOffTimeCmd.h</key>
+		<data>
+		JTTJ57xrveV/7BLZUofUDvd3Jvs=
+		</data>
 		<key>Headers/CE_RequestBatteryCmd.h</key>
 		<data>
 		jS36m5U3zGT09ID40T2nlgPIMF4=
@@ -108,17 +112,21 @@
 		<data>
 		broHK5gtXl9w9xe/GfyExIZ6Jzk=
 		</data>
+		<key>Headers/CE_RequestCounterHistoryCmd.h</key>
+		<data>
+		ZO80MY7RLs9vKd3G9I9ug9o4GNA=
+		</data>
 		<key>Headers/CE_RequestCounterInfoCmd.h</key>
 		<data>
 		DaLt383a9YD+zoJccraN9iybNC0=
 		</data>
 		<key>Headers/CE_RequestCounterResetModeCmd.h</key>
 		<data>
-		StTOgsVVA2ER0CKQAJZ74W8/N0Y=
+		bfuXMSE4C16yO2XXsIJ0czIrPxk=
 		</data>
 		<key>Headers/CE_RequestCounterVibrationConfigCmd.h</key>
 		<data>
-		5StVcbn6lO0xw8SJo0/XJoZp6gY=
+		YybQaYF5ykAKc3y9DgV76pSDlCQ=
 		</data>
 		<key>Headers/CE_RequestDevInfoCmd.h</key>
 		<data>
@@ -164,6 +172,14 @@
 		<data>
 		A7onIk3lKW44rowdYh3GyLbIw18=
 		</data>
+		<key>Headers/CE_RequestPrayerSwitchCmd.h</key>
+		<data>
+		ghxYN4qtwrHuqKrPl3xSo7E6pNc=
+		</data>
+		<key>Headers/CE_RequestPrayerTimeCmd.h</key>
+		<data>
+		gFf7e9usaqFtoRKmBY0JZyCzUFE=
+		</data>
 		<key>Headers/CE_RequestSettingButtonFunCmd.h</key>
 		<data>
 		VVkPinXp/aug28GQLju34h5S+C0=
@@ -180,13 +196,17 @@
 		<data>
 		F6oDb+FELeKFO4iPhvKx+V3urRQ=
 		</data>
+		<key>Headers/CE_RequestTimeDisplayModeCmd.h</key>
+		<data>
+		XGLJXec2lKww3qEX7pswqNgzp2U=
+		</data>
 		<key>Headers/CE_RequestUserInfo.h</key>
 		<data>
 		sIHoYg2zAlbITdq7wVEtHRRSS2o=
 		</data>
 		<key>Headers/CE_RequestVibrationConfigCmd.h</key>
 		<data>
-		6LIVyz4goYRvUsOasVOpXRCRYtE=
+		CoQ6OKXjJDNfAcpJthDCiLqBEVY=
 		</data>
 		<key>Headers/CE_SendGPSDataCmd.h</key>
 		<data>
@@ -216,6 +236,10 @@
 		<data>
 		2TznddM6RJVuL9CqoHjJVc4LL1s=
 		</data>
+		<key>Headers/CE_SyncAutoScreenOffTimeCmd.h</key>
+		<data>
+		BcKW6gtDmCw9HhStxOytraNr8KE=
+		</data>
 		<key>Headers/CE_SyncBloodPressureCmd.h</key>
 		<data>
 		mfaW5mcUO5hzKk1OUQ/c9Rh7Ioo=
@@ -232,9 +256,13 @@
 		<data>
 		dC1sqKT8tMu44N4Yq5drau+DLxU=
 		</data>
+		<key>Headers/CE_SyncCounterHistoryResultCmd.h</key>
+		<data>
+		fu75YWBqiT87X7MHozEbNx2wuOk=
+		</data>
 		<key>Headers/CE_SyncCounterResetModeCmd.h</key>
 		<data>
-		CVuJsinOMv72kAQFnHIbGhoM4/Y=
+		88VZMg877KS2b9bIbJtI+ug26HM=
 		</data>
 		<key>Headers/CE_SyncCounterSaveResultCmd.h</key>
 		<data>
@@ -242,7 +270,7 @@
 		</data>
 		<key>Headers/CE_SyncCounterVibrationConfigCmd.h</key>
 		<data>
-		HUBSOS9Jt8d+vTV13vMUDFXl874=
+		KVD/Icc9v2lQO1kaCbU+vTWKWKo=
 		</data>
 		<key>Headers/CE_SyncCustomFaceCmd.h</key>
 		<data>
@@ -336,6 +364,14 @@
 		<data>
 		/IK7BngWAv1yfEPGDvVUM+NWqZ4=
 		</data>
+		<key>Headers/CE_SyncPrayerSwitchCmd.h</key>
+		<data>
+		FisoJfe9SEmHKiHTeF7j+niSIRw=
+		</data>
+		<key>Headers/CE_SyncPrayerTimeCmd.h</key>
+		<data>
+		dM2GpZCXyk0u/0Mt3DNsAkkzEiQ=
+		</data>
 		<key>Headers/CE_SyncQRCmd.h</key>
 		<data>
 		C5ntLZ04SwAdHtrOxBt8LI7eOio=
@@ -368,6 +404,10 @@
 		<data>
 		2yWr0IrvVgSOY3p6j5QVR08DyqM=
 		</data>
+		<key>Headers/CE_SyncTimeDisplayModeCmd.h</key>
+		<data>
+		gm7w7h0V0WexHOR5zGWomxmfpnw=
+		</data>
 		<key>Headers/CE_SyncUserInfoCmd.h</key>
 		<data>
 		835jw5BLlYCUz/O1cjWBGlSV/cg=
@@ -378,7 +418,7 @@
 		</data>
 		<key>Headers/CE_SyncVibrationConfigCmd.h</key>
 		<data>
-		rSx43DntqtYiua9/ooLCbJW5Vfw=
+		Zn+f6ChtP528NR5zAA/hPuC/8AY=
 		</data>
 		<key>Headers/CE_SyncWatchFaceCmd.h</key>
 		<data>
@@ -430,7 +470,7 @@
 		</data>
 		<key>Headers/FuncType.h</key>
 		<data>
-		kw+Ky7DLqK3rAr9apf6cDapJF94=
+		s4S4Ab3JtoGpNLgZIFdGO1G6Xuo=
 		</data>
 		<key>Headers/ImageColorConvertHelper.h</key>
 		<data>
@@ -522,7 +562,7 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			xeg/phmsyJOIFIjPShiizsM7fH384YK7mcoKNQdgXtQ=
+			Ml1vauSkJI7JoSzLIOxNAq6tt+ZgRuoUscNYw1zkKk8=
 			</data>
 		</dict>
 		<key>Headers/CECharacteristicManager.h</key>
@@ -679,6 +719,13 @@
 			uwIy9Q2kiEZGnCSLCR80LzXQT1NqgdyDDwMe+kDKZTY=
 			</data>
 		</dict>
+		<key>Headers/CE_RequestAutoScreenOffTimeCmd.h</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			fg+bbkETWLfd/ec6CUSXQfI2OAzLJ5O/Iu4Gnfj9Q7M=
+			</data>
+		</dict>
 		<key>Headers/CE_RequestBatteryCmd.h</key>
 		<dict>
 			<key>hash2</key>
@@ -693,6 +740,13 @@
 			TUp2IhlYRqygwglf8srNjTesJQxq+Lse66+0fiMqlXA=
 			</data>
 		</dict>
+		<key>Headers/CE_RequestCounterHistoryCmd.h</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			cOrVBm5CI7h+QdugtdWQhDj3Y0HTYHpcI2YZ4poDTRY=
+			</data>
+		</dict>
 		<key>Headers/CE_RequestCounterInfoCmd.h</key>
 		<dict>
 			<key>hash2</key>
@@ -704,14 +758,14 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			SsP5l5ierJzmKiwlBzpQHpQB537Ul5NK5p3X2EW+XIQ=
+			JMViyzsx1eANIZ28A/0HoNtd1kUs96GrbVeSFzGY/Uc=
 			</data>
 		</dict>
 		<key>Headers/CE_RequestCounterVibrationConfigCmd.h</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			ngzzMF71kFZxwugFCD4viLsUorjVemfWnGVDLa2K2wY=
+			bp5SpeUchZjLhCgRVgjMiXzYoymlu7NT2/gGV4T9CKc=
 			</data>
 		</dict>
 		<key>Headers/CE_RequestDevInfoCmd.h</key>
@@ -791,6 +845,20 @@
 			/RL2r+CS5ONOdaI5owdd1BaQUyAQHbNkThrmGmDpYPY=
 			</data>
 		</dict>
+		<key>Headers/CE_RequestPrayerSwitchCmd.h</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			D8QajBmTE/om5+5HInhqn53GMr8oVZ9SyxlJ+mtJsXE=
+			</data>
+		</dict>
+		<key>Headers/CE_RequestPrayerTimeCmd.h</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			32dCFPzMBezD5X+1B0vNLN/89pQAJQT6aQS8KcEAy8s=
+			</data>
+		</dict>
 		<key>Headers/CE_RequestSettingButtonFunCmd.h</key>
 		<dict>
 			<key>hash2</key>
@@ -819,6 +887,13 @@
 			iVu4D6ZL/aN62eY9M5yFRaTZe5Oykc9AQ8sbtUr0xC4=
 			</data>
 		</dict>
+		<key>Headers/CE_RequestTimeDisplayModeCmd.h</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			3xTuWHf8ziKQvd1GIv+1oZcdHyxrXCGCchH4yI0BcE8=
+			</data>
+		</dict>
 		<key>Headers/CE_RequestUserInfo.h</key>
 		<dict>
 			<key>hash2</key>
@@ -830,7 +905,7 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			N7FCwf0pMQ1Us6ONPbluowW1seoZsIBLp2VEMhKMHQo=
+			bSTRvY1z6TMEWgwU8YCCzFtKGwpDQhgN2qNhvZIKhEQ=
 			</data>
 		</dict>
 		<key>Headers/CE_SendGPSDataCmd.h</key>
@@ -882,6 +957,13 @@
 			RgFjrWQlUrYT1Tz67PuemHI6eNrRbr8GG4bPsbR4+xE=
 			</data>
 		</dict>
+		<key>Headers/CE_SyncAutoScreenOffTimeCmd.h</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			2E1ZywY3NoiIbN/RRTrVNfspj+7wJ41jnIIJ0FM3iV4=
+			</data>
+		</dict>
 		<key>Headers/CE_SyncBloodPressureCmd.h</key>
 		<dict>
 			<key>hash2</key>
@@ -910,11 +992,18 @@
 			R5NpKzhydSejKwTBAgwbUmlYK+x9iXiTygtQaATcWRc=
 			</data>
 		</dict>
+		<key>Headers/CE_SyncCounterHistoryResultCmd.h</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			8YnM5DMz1R334FcwXuDqyxhLxDB+pDqvdRIzI8shbS8=
+			</data>
+		</dict>
 		<key>Headers/CE_SyncCounterResetModeCmd.h</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			uJCIba7sP6xsMOrGnqlStVY7lxdOWz+HN54f9/zR26A=
+			6lKrqaKTX9tvYE+/fa8Sm0Av5d4J2FUapkPWJUf0FVs=
 			</data>
 		</dict>
 		<key>Headers/CE_SyncCounterSaveResultCmd.h</key>
@@ -928,7 +1017,7 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			giUBsnIu451n5HRSjnwviRp3P7qYskCvJ6XKHhvXksg=
+			cM4Dom4x8wYMoNvNlr3AMWyEIfzQNgCW/6T/WWjxjfc=
 			</data>
 		</dict>
 		<key>Headers/CE_SyncCustomFaceCmd.h</key>
@@ -1092,6 +1181,20 @@
 			pBhTpphDcoMReLeIhYauzuNpcDF1T/gIl6+dZ8kkLxU=
 			</data>
 		</dict>
+		<key>Headers/CE_SyncPrayerSwitchCmd.h</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			mkkc2s2cxTl+fiTNyXhBT8xCMLCaLk2XRIh21iQsJaI=
+			</data>
+		</dict>
+		<key>Headers/CE_SyncPrayerTimeCmd.h</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			tjiTAlGzv0KC/KotIX+o7VD2MTQP1yzg9I5fNwg4EzY=
+			</data>
+		</dict>
 		<key>Headers/CE_SyncQRCmd.h</key>
 		<dict>
 			<key>hash2</key>
@@ -1148,6 +1251,13 @@
 			Uk3nf2Qq07gsiK5DWuDIkVHPaGm4z3safoOJw48Jyuo=
 			</data>
 		</dict>
+		<key>Headers/CE_SyncTimeDisplayModeCmd.h</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			Mk3MOwTh1yEFtxwp3VGXKfzReCEoeYmnxYl0PWMq/k0=
+			</data>
+		</dict>
 		<key>Headers/CE_SyncUserInfoCmd.h</key>
 		<dict>
 			<key>hash2</key>
@@ -1166,7 +1276,7 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			eETZhibp+nJOPfxek3o0yDkgTX6O53DmSUi2d30gi6o=
+			qFdB4b71W4X6YTVzLch5H2vOMVXQe+CmuJwVBW722y0=
 			</data>
 		</dict>
 		<key>Headers/CE_SyncWatchFaceCmd.h</key>
@@ -1257,7 +1367,7 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			ucNLjh9Q3zVKhBJvf/XqG32tqMInFffoc1uVPYL6BwE=
+			DKUW0vlodv/SDJOse0NiVQk4bFB/OEtFrOslM4ZX1YA=
 			</data>
 		</dict>
 		<key>Headers/ImageColorConvertHelper.h</key>

@@ -136,6 +136,11 @@ typedef NS_ENUM(NSInteger, K6_DataFuncType) {
     DATA_TYPE_COUNTER_RESET_MODE = 176, // 计数器重置模式
     DATA_TYPE_COUNTER_SAVE_REQUEST = 177, // 设备上报计数保存请求，App 回复保存结果
     DATA_TYPE_COUNTER_VIBRATION_CONFIG = 178, // 计数振动配置
+    DATA_TYPE_TIME_DISPLAY_MODE = 179, // 时间显示模式
+    DATA_TYPE_PRAYER_TIME = 180, // 五次礼拜时间
+    DATA_TYPE_PRAYER_SWITCH = 181, // 五次礼拜提醒开关
+    DATA_TYPE_AUTO_SCREEN_OFF_TIME = 182, // 自动熄屏时间（秒）
+    DATA_TYPE_COUNTER_HISTORY = 183, // 历史计数查询、逐段上报及保存结果
     
     APP_TO_DEV_END_TYPE = 200,
 

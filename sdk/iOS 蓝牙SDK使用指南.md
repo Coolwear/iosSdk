@@ -168,7 +168,7 @@ Demo 在收到 `ProductStatus_completed` 后调用 `saveConnectedUUid`。设备�
 	userId:	//用户id
 	sex:	//性别
 	age:	//年龄
-	hight:	//身高
+	height:	//身高
 	weight:	//体重
 	lrHand:	//用户左右手习惯  0:左手 ，1：右手
 
@@ -541,14 +541,12 @@ Demo 在收到 `ProductStatus_completed` 后调用 `saveConnectedUUid`。设备�
 
 `DATA_TYPE_DEVINFO`
 
-	items:			//内部字段
-	customer_id:	//内部字段
-	customer_id_h:	//内部字段
-	picture_id:		//内部字段
-	font_id:		//内部字段
-	code_id:		//内部字段
-	hardware_id:	//内部字段
-	ID:				//客户id
+	customer_id:	//客户 ID
+	picture_id:		//图片版本号
+	font_id:		//字库版本号
+	code_id:		//代码版本号
+	hardware_id:	//硬件版本号
+	ID:				//与 customer_id 相同
 	macAddr:		//mac地址
 	version:		//软件版本号
 
@@ -616,7 +614,7 @@ Demo 在收到 `ProductStatus_completed` 后调用 `saveConnectedUUid`。设备�
 
 在 iPhone 真机上打开 Demo，连接并配对设备。进入设备功能页，在「清空计数器」下方找到各条指令。读写后在「响应数据」查看结果。指令和上报是否可用取决于设备型号和固件版本。
 
-把下面的方法加到已接入 SDK 的控制器。导入 <BluetoothLibrary/BluetoothLibrary.h>。页面开始接收数据时调用 observeNewCommandData，离开页面时调用 stopObservingNewCommandData。每个指令示例都在同一个控制器里调用 sendNewCommand:。
+把下面的方法加到已接入 SDK 的控制器。导入 <BluetoothLibrary/BluetoothLibrary.h>。页面开始接收数据时调用 observeNewCommandData，离开页面时调用 stopObservingNewCommandData。对照表中的“—”表示该方向没有对应字段。通知字段从 `notification.userInfo[@"Data"]` 读取。下文的 `sendNewCommand:` 是示例封装，内部调用 SDK 的 `sendCmdToDevice:complete:`。177 和 183 可能在页面打开前主动上报，请像 Demo 的 DataReceiver 一样，在 App 启动时就注册通知，并在连接期间保持监听。每条保存请求只由一个接收者处理。
 
 ```objc
 - (void)sendNewCommand:(CE_Cmd *)cmd {
@@ -785,6 +783,23 @@ reminderCount 可传 0、1、3、5、7、9。reminderInterval 以分钟计，范
 
 **Demo 操作**　点「Set New Alarm」（设置新版闹钟），输入槽位，确认后写入一条关闭状态的单次 08:00 闹钟，名称为 Demo。
 
+<a id="fields-166"></a>
+
+**166 参数对照**　用 CE_RequestNewAlarmInfoCmd 查询。每条 166 通知只含一个槽位，按 idx 匹配写入的 CE_NewAlarmItem。
+
+| 设置参数 | Data 中的字段 | 如何核对 |
+| --- | --- | --- |
+| `idx` | `new_alarm_info.idx` | 按槽位 1–16 匹配。 |
+| `type` | `new_alarm_info.type` | 保留字段，传 0。 |
+| `status` | `new_alarm_info.status` | 0 删除，1 关闭，2 开启。Demo 写入 1。 |
+| `weekRepeat` | `new_alarm_info.week_repeat` | 0x7F 表示单次。 |
+| `hour` | `new_alarm_info.hour` | 08:00 的小时为 8。 |
+| `min` | `new_alarm_info.min` | 08:00 的分钟为 0。 |
+| `reminderCount` | `new_alarm_info.reminder_count` | 提醒次数，示例传 0。 |
+| `reminderInterval` | `new_alarm_info.reminder_interval` | 间隔，单位为分钟。 |
+| `reminderDur` | `new_alarm_info.reminder_dur` | 时长，单位为秒。 |
+| `labelName` | `new_alarm_info.label_name` | 代码示例为 Morning，Demo 写入 Demo。 |
+
 ### 读取新版闹钟全局配置
 
 **SDK 接口**　`CE_RequestNewAlarmSettingCmd` (169 / 0xA9)
@@ -849,6 +864,17 @@ action 传 CE_NewAlarmGestureActionReminderLater（0）表示稍后提醒，传 
 
 **Demo 操作**　点「Set Alarm Settings」（设置闹钟配置）并确认。Demo 开启手势、来电和闹钟提醒，手势动作设为稍后提醒。
 
+<a id="fields-169"></a>
+
+**169 参数对照**　用 CE_RequestNewAlarmSettingCmd 查询，在 169 通知中核对四项设置。
+
+| 设置参数 | Data 中的字段 | 如何核对 |
+| --- | --- | --- |
+| `gestureSupport` | `new_alarm_setting.gesture_support` | 手势开启，YES 对应 1。 |
+| `action` | `new_alarm_setting.action` | 0 稍后提醒，1 停止。 |
+| `call` | `new_alarm_setting.call` | 来电提醒开启，返回 1。 |
+| `alarm` | `new_alarm_setting.alarm` | 闹钟提醒开启，返回 1。 |
+
 ### 对正在响铃的新版闹钟执行稍后提醒或停止
 
 **SDK 接口**　`CE_NewAlarmCommandCmd` (168 / 0xA8)
@@ -882,6 +908,15 @@ action 为 0 稍后提醒、1 停止响铃。收到 167 时记录该次响铃和
 **结果怎么看**　在 complete 中查看设备是否应答，再通过设备实际响铃表现核验。167 是响铃事件，168 是 App 发送的控制命令。
 
 **Demo 操作**　闹钟响铃后，在响应数据里找到 167 的槽位。点「Control Ringing Alarm」（控制响铃），输入该槽位并选择「Snooze」或「Stop」。
+
+<a id="fields-168"></a>
+
+**168 响铃控制参数**　先接收 167 响铃通知，再发送 168。通过 complete 查看应答，168 不返回配置。
+
+| 指令入参 | 取值来源 | 处理方式 |
+| --- | --- | --- |
+| `idx` | `new_alarm_reminder.idx` | 从 167 取当前响铃槽位，原样传给 168。 |
+| `action` | — | 0 稍后提醒，1 停止。 |
 
 ### 读取设备上的服药提醒
 
@@ -941,6 +976,19 @@ timeStrings 最多传 5 个 HH:mm 字符串，小时 00–23，分钟 00–59。
 
 **Demo 操作**　选择「设置服药提醒」，核对弹窗内容，再点「应用示例设置」。它会替换设备原有的服药提醒配置。
 
+<a id="fields-164"></a>
+
+**164 参数对照**　用 CE_RequestDrugUseAlarmInfoCmd 查询。164 通知把每个时刻拆成小时和分钟。
+
+| 设置参数 | Data 中的字段 | 如何核对 |
+| --- | --- | --- |
+| `onoff` | `onoff` | 1 开启，0 关闭。 |
+| `startTimestamp` | `startTimestamp` | 开始日期 UTC 零点的 Unix 秒数。 |
+| `numOfDays` | `numOfDays` | 示例为 1 天。 |
+| `timeStrings` | `clockNum` | 传两个时刻，返回 2。 |
+| `timeStrings[i]` | `clocks[i].hour` | 09:00 和 18:00 分别返回 9 和 18。 |
+| `timeStrings[i]` | `clocks[i].min` | 两个时刻均返回 0。 |
+
 ### 读取设备上的祈祷提醒
 
 **SDK 接口**　`YD_RequestMuslimPrayerAlarmCmd` (172 / 0xAC)
@@ -994,6 +1042,20 @@ weekRepeat 的位 0–6 为周日至周六。每天传 0x7F，周一至周五传
 
 **Demo 操作**　选择「设置祈祷提醒」，核对弹窗后点「应用示例设置」。它会替换设备原有的祈祷提醒配置。
 
+<a id="fields-172"></a>
+
+**172 参数对照**　用 YD_RequestMuslimPrayerAlarmCmd 查询。用 172 核对完整配置，173 只表示提醒已触发。
+
+| 设置参数 | Data 中的字段 | 如何核对 |
+| --- | --- | --- |
+| `onoff` | `isOpen` | 1 开启，0 关闭。 |
+| `startHour` | `startHour` | 10:00 的小时为 10。 |
+| `startMinute` | `startMin` | 10:00 的分钟为 0。 |
+| `endHour` | `endHour` | 12:00 的小时为 12。 |
+| `endMinute` | `endMin` | 12:00 的分钟为 0。 |
+| `intervalLevel` | `interval` | 返回档位 1，表示每小时提醒。 |
+| `weekRepeat` | `weekRepeat` | 0x7F 表示每天。 |
+
 ### 设置夜间模式和生效时间
 
 **SDK 接口**　`CE_SyncNightModeCmd` (160 / 0xA0)
@@ -1018,6 +1080,18 @@ weekRepeat 的位 0–6 为周日至周六。每天传 0x7F，周一至周五传
 
 **Demo 操作**　选择「设置夜间模式」，在 22:00–07:00 的弹窗中选择「启用」或「停用」。
 
+<a id="fields-160"></a>
+
+**160 参数对照**　通过 complete 查看应答。若设备上报 160，可核对夜间模式时段。
+
+| 设置参数 | Data 中的字段 | 如何核对 |
+| --- | --- | --- |
+| `onoff` | `isOpen` | 1 开启，0 关闭。 |
+| `startHour` | `startHour` | 22:00 的小时为 22。 |
+| `startMintue` | `startMin` | 按 SDK 原拼写传入，示例为 0。 |
+| `endHour` | `endHour` | 次日 07:00 的小时为 7。 |
+| `endMinute` | `endMin` | 07:00 的分钟为 0。 |
+
 ### 设置设备屏幕亮度
 
 **SDK 接口**　`CE_SyncScreenBrightnessCmd` (161 / 0xA1)
@@ -1039,6 +1113,14 @@ weekRepeat 的位 0–6 为周日至周六。每天传 0x7F，周一至周五传
 **结果怎么看**　先用 complete 查看命令应答。如果设备上报 DATA_TYPE_SCREEN_BRIGHTNESS（161 / 0xA1），从 Data.data 读档位。示例设为中档，上报值应为 2。
 
 **Demo 操作**　选择「设置屏幕亮度」，点「高」「中」或「低」。
+
+<a id="fields-161"></a>
+
+**161 参数对照**　通过 complete 查看应答。若设备上报 161，从 Data.data 读取亮度档位。
+
+| 设置参数 | Data 中的字段 | 如何核对 |
+| --- | --- | --- |
+| `lightLevel` | `data` | 设置中档 2，返回 2。 |
 
 ### 切换设备触控模式
 
@@ -1064,6 +1146,14 @@ Touch_CTRL_TYPE_READER 为阅读（3），Touch_CTRL_TYPE_PHOTO 为拍照（4）
 
 **Demo 操作**　选择「设置触控模式」，例如点「音乐」。
 
+<a id="fields-59"></a>
+
+**59 参数对照**　通过 complete 查看应答。若设备上报 59，从 Data.data 读取触控模式。
+
+| 设置参数 | Data 中的字段 | 如何核对 |
+| --- | --- | --- |
+| `type` | `data` | Touch_CTRL_TYPE_MUSIC 对应 2。 |
+
 ### 设置首次连接振动或低电量振动
 
 **SDK 接口**　`CE_SyncVibrateCmd` (170 / 0xAA)
@@ -1084,6 +1174,14 @@ Touch_CTRL_TYPE_READER 为阅读（3），Touch_CTRL_TYPE_PHOTO 为拍照（4）
 **结果怎么看**　从 complete 判断 DATA_TYPE_VIBRATE_CMD（170 / 0xAA）的命令应答。当前 SDK 为这项命令提供应答处理，实际振动需在支持此功能的设备上验证。
 
 **Demo 操作**　选择「设置连接振动」，点「启用」「停用」或「低电量振动」。
+
+<a id="fields-170"></a>
+
+**170 振动控制参数**　通过 complete 查看 170 的应答。SDK 不提供对应的配置回读字段。
+
+| 指令入参 | 取值来源 | 处理方式 |
+| --- | --- | --- |
+| `onoff` | — | 0 关闭首次连接振动，1 开启，2 用于低电量提醒。 |
 
 ### 设置马达振动强度
 
@@ -1108,6 +1206,14 @@ Touch_CTRL_TYPE_READER 为阅读（3），Touch_CTRL_TYPE_PHOTO 为拍照（4）
 
 **Demo 操作**　选择「设置振动等级」，例如点「中」。若固件上报档位，在「响应数据」中查看 171 的 Data.data。
 
+<a id="fields-171"></a>
+
+**171 参数对照**　通过 complete 查看应答。若设备上报 171，从 Data.data 读取马达档位。
+
+| 设置参数 | Data 中的字段 | 如何核对 |
+| --- | --- | --- |
+| `strengthLevel` | `data` | 设置中档 2，返回 2。 |
+
 ### 主动测量皮肤温度
 
 **SDK 接口**　`CE_SyncBodyTempCmd` (46 / 0x2E)
@@ -1126,18 +1232,61 @@ Touch_CTRL_TYPE_READER 为阅读（3），Touch_CTRL_TYPE_PHOTO 为拍照（4）
 
 **Demo 操作**　在设备功能页开始皮肤温度测量，在「响应数据」查看 46 的上报，结束时停止测量。
 
+<a id="fields-46"></a>
+
+**46 参数对照**　通过 complete 查看启停应答。46 通知返回测量样本，不回传 onoff。
+
+| 控制参数 | Data 中的字段 | 如何核对 |
+| --- | --- | --- |
+| `onoff` | — | 1 开始，0 停止。 |
+| — | `tempInfos[i].time` | 采样时间，单位为 Unix 秒。 |
+| — | `tempInfos[i].tempNum` | 温度已换算为摄氏度，如 36.5。 |
+| — | `curItemCount` | 当前包的样本数。 |
+| — | `remainItemCount` | 设备上报的剩余条数。 |
+
 ### 设置振动参数
 
 **SDK 接口**　`CE_SyncVibrationConfigCmd` (174 / 0xAE)
 
-**用途**　一次设置振动强度、重复次数、每次振动时长和两次振动之间的停顿。只需调整马达强弱时可用 171。
+**用途**　分别设置计数振动和提醒振动，每次设置一类。同一类的场景共用一组参数。只需调整马达强弱时也可用 171。
 
-**参数**
+| `vibrationType` | 使用场景 | 调节建议 |
+| --- | --- | --- |
+| `CEVibrationTypeCounter`（1）计数振动 | 有效触摸计数反馈，以及 178 设置的组合计数、自定义计数等提醒 | 选用轻柔、短促的振动，便于连续计数 |
+| `CEVibrationTypeReminder`（2）提醒振动 | 175 久未计数提醒（30、60、90、120 分钟），以及 180 设置时间、181 控制开关的每日五次礼拜提醒 | 可提高强度并延长单次振动时长，便于察觉 |
 
-- `strengthLevel` 为 1 弱、2 中、3 强。`repeatCount` 为 1–20 次。
-- `durationMs` 为 150–10000 毫秒，`pauseMs` 为 0–1000 毫秒。任一参数越界时，初始化方法返回 `nil`。
+**参数**　两类振动使用相同的取值范围。参数无效时初始化方法返回 `nil`。
 
-**调用示例**
+| 参数 | 含义 | 取值 |
+| --- | --- | --- |
+| `strengthLevel` | 振动强度 | 1 弱、2 中、3 强 |
+| `repeatCount` | 每次触发后振动几下 | 1–20 次 |
+| `durationMs` | 每一下持续多久 | 150–10000 毫秒 |
+| `pauseMs` | 两下之间停顿多久 | 0–1000 毫秒 |
+
+**设置计数振动**　弱档，振动 1 下，持续 150 毫秒。
+
+```objc
+- (void)setCounterVibrationEffect {
+    CE_SyncVibrationConfigCmd *cmd = [[CE_SyncVibrationConfigCmd alloc]
+        initWithVibrationType:CEVibrationTypeCounter
+        strengthLevel:1 repeatCount:1 durationMs:150 pauseMs:0];
+    if (cmd) [self sendNewCommand:cmd];
+}
+```
+
+**设置提醒振动**　强档，振动 5 下，每下持续 500 毫秒，间隔 400 毫秒。
+
+```objc
+- (void)setReminderVibrationEffect {
+    CE_SyncVibrationConfigCmd *cmd = [[CE_SyncVibrationConfigCmd alloc]
+        initWithVibrationType:CEVibrationTypeReminder
+        strengthLevel:3 repeatCount:5 durationMs:500 pauseMs:400];
+    if (cmd) [self sendNewCommand:cmd];
+}
+```
+
+**兼容旧固件**　旧接口只设置强度、重复次数、振动时长和停顿时长，不区分振动类型。
 
 ```objc
 - (void)setVibrationConfig {
@@ -1147,9 +1296,21 @@ Touch_CTRL_TYPE_READER 为阅读（3），Touch_CTRL_TYPE_PHOTO 为拍照（4）
 }
 ```
 
-**结果怎么看**　`complete` 成功后读取 174，核对设备是否已保存强档、重复 5 次、每次振动 500 毫秒、停顿 400 毫秒。
+**结果怎么看**　用 `complete` 查看设置结果。需要核对设备保存的参数时，再发送 174 查询。
 
-**Demo 操作**　点「设置振动参数」（Set Vibration Configuration），依次填入 3、5、500、400，点「应用」。
+**Demo 操作**　点「设置振动参数」，选择「计数振动」或「提醒振动」，依次填写强度、重复次数、振动时长和停顿时长，点「应用」。预填值与上面的示例一致，可按需修改。
+
+<a id="fields-174"></a>
+
+**174 参数对照**　以下以提醒振动为例。设置后查询 174，核对同一类型的振动参数。
+
+| 设置参数 | Data 中的字段 | 如何核对 |
+| --- | --- | --- |
+| `vibrationType` | `vibrationType` | 1 计数，2 提醒。示例为 2。旧固件未返回类型时只核对下方四项。 |
+| `strengthLevel` | `strengthLevel` | 1 弱、2 中、3 强。示例为 3。 |
+| `repeatCount` | `repeatCount` | 1–20 次。示例为 5 次。 |
+| `durationMs` | `durationMs` | 每次振动 150–10000 毫秒。示例为 500。 |
+| `pauseMs` | `pauseMs` | 两次之间停顿 0–1000 毫秒。示例为 400。 |
 
 ### 读取振动参数
 
@@ -1157,7 +1318,7 @@ Touch_CTRL_TYPE_READER 为阅读（3），Touch_CTRL_TYPE_PHOTO 为拍照（4）
 
 **用途**　进入振动设置页时，读取设备当前保存的振动参数。
 
-**参数**　无需参数。SDK 自动处理产品编号和命令包头。
+**参数**　查询无需传参。
 
 **调用示例**
 
@@ -1167,7 +1328,7 @@ Touch_CTRL_TYPE_READER 为阅读（3），Touch_CTRL_TYPE_PHOTO 为拍照（4）
 }
 ```
 
-**结果怎么看**　从 DataType 174 通知的 `Data` 读取 `version`、`strengthLevel`、`repeatCount`、`durationMs` 和 `pauseMs`。解析见下文「DataType 174 振动参数」。
+**结果怎么看**　`complete` 成功仅表示设备已受理查询。收到 174 通知后，若有 `Data.vibrationType`，按该字段区分计数振动和提醒振动。字段和示例见下文「DataType 174 振动参数」。
 
 **Demo 操作**　点「读取振动参数」（Read Vibration Configuration），在「响应数据」查看 174。
 
@@ -1175,7 +1336,7 @@ Touch_CTRL_TYPE_READER 为阅读（3），Touch_CTRL_TYPE_PHOTO 为拍照（4）
 
 **SDK 接口**　`CE_SyncPeriodicVibrationReminderCmd` (175 / 0xAF)
 
-**用途**　按固定的时间间隔提醒用户。关闭提醒时，设备仍会保存本次传入的间隔。
+**用途**　设置久未计数提醒的时间间隔。提醒时使用 174 的提醒振动参数，与五次礼拜提醒共用。关闭提醒时，设备仍会保存本次传入的间隔。
 
 **参数**　`isOpen` 传 `YES` 开启、`NO` 关闭。`intervalMinutes` 只接受 30、60、90 或 120 分钟，其他值会让初始化方法返回 `nil`。设备默认关闭，间隔 30 分钟。
 
@@ -1193,6 +1354,15 @@ Touch_CTRL_TYPE_READER 为阅读（3），Touch_CTRL_TYPE_PHOTO 为拍照（4）
 **结果怎么看**　调用 `[self setPeriodicVibrationEnabled:YES]` 后读回 175，预期 `isOpen = 1`、`intervalMinutes = 60`。改传 `NO` 后，开关变为 0，间隔仍为 60 分钟。
 
 **Demo 操作**　点「设置周期振动提醒」（Set Periodic Vibration Reminder），选择「开启（60 分钟）」或「关闭（保留 60 分钟）」。
+
+<a id="fields-175"></a>
+
+**175 参数对照**　设置成功后查询 175，在同一条通知中核对开关和间隔。
+
+| 设置参数 | Data 中的字段 | 如何核对 |
+| --- | --- | --- |
+| `isOpen` | `isOpen` | YES 读回 1，NO 读回 0。示例为 1。 |
+| `intervalMinutes` | `intervalMinutes` | 30、60、90 或 120 分钟。示例为 60，关闭时仍保留。 |
 
 ### 读取周期振动提醒
 
@@ -1214,36 +1384,69 @@ Touch_CTRL_TYPE_READER 为阅读（3），Touch_CTRL_TYPE_PHOTO 为拍照（4）
 
 **Demo 操作**　点「读取周期振动提醒」（Read Periodic Vibration Reminder），在「响应数据」查看 175。
 
+### 读取当前计数（163）
+
+**用途**　读取戒指屏幕上的当前值。当前值会因清零或显示回绕而变化，不能把每次上报的值都加进历史累计。
+
+```objc
+- (void)readCurrentCount {
+    [self sendNewCommand:[CE_RequestCounterInfoCmd new]];
+}
+```
+
+**Demo 操作**　点「计数器」（Counter）。收到 `DATA_TYPE_COUNTER` 通知后读取 `Data.counterNum`。举例来说，清零前计了 500 次，清零后又计了 200 次，当前值为 200，历史新增为 700。
+
+### 用手机清零（163）
+
+**用途**　用户确认清零后，调用一次 `CE_SyncClearCounterCmd`。请先保留重要计数。
+
+```objc
+- (void)clearCurrentCountAfterConfirmation {
+    [self sendNewCommand:[[CE_SyncClearCounterCmd alloc] initWithOnoff:1]];
+}
+```
+
+**Demo 操作**　点「清空计数器」（Clear Counter）。指令受理后，以后续 163 的当前值为准。模式 01 还需完成 177。超时先回查 163，避免重复清掉后续的计数。清零不删除已保存的 183 历史。
+
 ### 设置计数器重置模式
 
 **SDK 接口**　`CE_SyncCounterResetModeCmd` (176 / 0xB0)
 
-**用途**　选择念珠计数器长按 5 秒清零时是否需要连接 App。设置模式本身不会清零。
+**用途**　决定谁能清零。出厂默认模式为 2，掉电保留。切换模式本身不会清零。
 
-**参数**　`mode` 仅接受以下两种枚举值，其他值会让初始化方法返回 `nil`。
+| 模式 | 戒指长按 5 秒 | 手机通过 163 清零 |
+| --- | --- | --- |
+| `01` 需要 App · `CECounterResetModeWithApp` | 需连接并开启通知，等待 177 保存成功 | 同样需要 177 保存成功 |
+| `02` 无需 App · `CECounterResetModeWithoutApp` | 连接或离线都能清零 | 直接请求清零，无需 177 |
+| `03` 仅手机清零 · `CECounterResetModeAppOnly` | 禁止长按清零，短按计数正常 | 直接请求清零，无需 177 |
 
-- `CECounterResetModeWithApp`（1，需要 App）仅在连接 App 时允许长按清零。请先接入下文「DataType 177 计数保存请求」，保存清零前的计数。
-- `CECounterResetModeWithoutApp`（2，无需 App，默认）允许直接长按清零。未同步的计数会丢失。
+**兼容旧固件**　可以直接设置模式 03，无需先同步 183。头文件中先接收 183 的提示用于兼容旧固件。设置后查询 176，读到 `Data.resetMode = 3` 即可确认。若旧固件不支持 03，请保留原模式。支持 183 的设备会保留离线历史，重新连接后补传。
 
-**调用示例**
+**调用示例**　SDK 接受以上三种模式，其他参数返回 `nil`。
 
 ```objc
-- (void)requireAppForCounterReset {
+- (void)selectAppOnly {
     CE_SyncCounterResetModeCmd *cmd = [[CE_SyncCounterResetModeCmd alloc]
-        initWithMode:CECounterResetModeWithApp];
+        initWithMode:CECounterResetModeAppOnly];
     if (cmd) [self sendNewCommand:cmd];
 }
 ```
 
-**结果怎么看**　`complete` 成功后读回 176，示例应返回 `Data.resetMode = 1`。长按时的计数保存请求由设备另行上报 177。
+**Demo 操作**　为方便测试，连接后可直接打开「设置计数器重置模式」，选择「3 · 仅手机清零」，无需先同步 183。Demo 收到设置成功应答后自动回查。读到 `resetMode = 3` 即可确认设备已接受，无需清零。
 
-**Demo 操作**　点「设置计数器重置模式」（Set Counter Reset Mode），选择「需要 App」（With App）。只验证模式时，直接读回即可，无需长按设备。
+<a id="fields-176"></a>
+
+**176 参数对照**　查询 176。设置时传 mode，收到通知后读 resetMode。
+
+| 设置参数 | Data 中的字段 | 如何核对 |
+| --- | --- | --- |
+| `mode` | `resetMode` | 传 3（仅手机清零），读回 resetMode = 3。 |
 
 ### 读取计数器重置模式
 
 **SDK 接口**　`CE_RequestCounterResetModeCmd` (176 / 0xB0)
 
-**用途**　确认当前是否允许用户在断开 App 连接时长按清零。
+**用途**　查询设备保存的清零权限。查询无需传参，收到应答后继续等待配置通知。
 
 **参数**　无需参数。
 
@@ -1255,7 +1458,7 @@ Touch_CTRL_TYPE_READER 为阅读（3），Touch_CTRL_TYPE_PHOTO 为拍照（4）
 }
 ```
 
-**结果怎么看**　从 DataType 176 通知读取 `Data.resetMode`。1 表示需要 App，2 表示无需 App。解析见下文「DataType 176 计数器重置模式」。
+**结果怎么看**　从 DataType 176 通知读取 `Data.resetMode`。1 表示需要 App，2 表示戒指或手机都可清零，3 表示仅手机能清零。解析见下文「DataType 176 计数器重置模式」。
 
 **Demo 操作**　点「读取计数器重置模式」（Read Counter Reset Mode），在「响应数据」查看 176。
 
@@ -1263,9 +1466,9 @@ Touch_CTRL_TYPE_READER 为阅读（3），Touch_CTRL_TYPE_PHOTO 为拍照（4）
 
 **SDK 接口**　`CE_SyncCounterSaveResultCmd` (177 / 0xB1)
 
-**用途**　K88 在清零前上报 177。SDK 自动发送的 `34 B1` 只确认收到请求。App 处理完本次存储后，还要发送 `31 B1` 告知设备保存结果。177 没有查询命令。
+**用途**　K88 仅在 176 为 01 时上报 177，长按和手机发起的清零都可能触发。该条保存清零前的快照，历史累计只使用 183。App 保存快照后，调用此接口将实际保存结果告知设备。177 没有查询命令。
 
-**参数**　将设备上报的 `roundNumber` 和 `requestNumber` 原样传回。`success` 按实际写入结果传值，保存成功传 `YES`，保存失败传 `NO`。SDK 生成 7 字节数据，前 4 字节为轮次编号、随后 2 字节为请求编号，均为小端序。末字节 `01` 表示成功，`02` 表示失败。
+**参数**　将设备上报的 `roundNumber` 和 `requestNumber` 原样传回。`success` 按实际写入结果传值，保存成功传 `YES`，保存失败传 `NO`。
 
 **调用示例**　由下文「DataType 177 计数保存请求」的 `handleReport177:` 在写入完成后调用。
 
@@ -1288,44 +1491,89 @@ Touch_CTRL_TYPE_READER 为阅读（3），Touch_CTRL_TYPE_PHOTO 为拍照（4）
 
 **结果怎么看**　`saved` 表示 App 的写入结果。`complete` 的 `error` 表示回复指令是否发送成功。若文件已保存但回复失败，保留本地记录，收到同一请求时核对记录后再回复。
 
-**回复时限**　K88 从发出 177 保存请求起等待 **3 秒**，保存和蓝牙传输都占用这段时间。SDK 自动发送的 `34 B1` 只确认收包，不会代 App 回复保存结果。
+**回复时限**　K88 从发出 177 保存请求起等待 **3 秒**，保存和蓝牙传输都占用这段时间。SDK 不会代 App 回复保存结果。
 
-**Demo 操作**　Demo 将计数写入 Application Support 后，请立即点击「发送保存成功（177）」或响应区的蓝色按钮，发送 7 字节的 `31 B1` 成功回复。设备在 3 秒内收到 `01` 才会清零。收到 `02` 或超时，设备保留原计数。超时后仍可点击，SDK 不拦截迟到的回复。请以 163 上报的计数 `0` 确认清零。
+**Demo 操作**　Demo 将计数写入 Application Support 后，请立即点击「发送保存成功（177）」或响应区的蓝色按钮，回复保存成功。设备在 3 秒内收到保存成功的回复才会清零。保存失败或超时，设备保留原计数。超时后仍可点击，SDK 不拦截迟到的回复。请以 163 上报的计数 `0` 确认清零。
 
-写入失败时 Demo 自动回复失败（`02`）。新请求会替换上一次待回复的请求。已回复、无待回复请求或断开连接时，点击不会发送成功回复。「查看已保存计数（177）」只读本地历史记录。
+写入失败时 Demo 自动回复保存失败。新请求会替换上一次待回复的请求。已回复、无待回复请求或断开连接时，点击不会发送成功回复。「查看已保存计数（177）」只读清零前的本地快照，不计入 183 历史总数。
+
+<a id="fields-177"></a>
+
+**177 上报与回复**　177 由设备发起。App 保存快照后回复保存结果。设备从发出请求起等待 3 秒。
+
+| Data 中的字段 | App 回复参数 | 处理方式 |
+| --- | --- | --- |
+| `roundNumber` | `roundNumber` | 原样回传轮次编号。示例为 1。 |
+| `requestNumber` | `requestNumber` | 原样回传请求编号。示例为 2。 |
+| `counterNum` | — | 保存清零前的计数 88，回复中省略。 |
+| — | `success` | 保存成功传 `YES`，失败传 `NO`。 |
 
 ### 设置计数振动
 
 **SDK 接口**　`CE_SyncCounterVibrationConfigCmd` (178 / 0xB2)
 
-**用途**　按累计次数触发振动。178 的间隔按次数计算，需要按分钟提醒时请使用 175。切换模式时保留当前计数，自定义间隔从设置成功后的下一次按键开始累计。
+**用途**　178 决定计数达到多少次时触发振动，174 的计数振动参数决定触发后振动几下。例如，178 设自定义间隔 5 次，174 设 `repeatCount = 2`，则每累计 5 次振动 2 下。设备负责触发振动和掉电保存配置，App 无需额外控制马达。切换模式时保留当前计数，自定义间隔从设置成功后的下一次按键开始累计。按分钟提醒请使用 175。
 
-**参数**　用 `mode` 选择模式，`interval` 的单位为次。模式与间隔不匹配时，初始化方法返回 `nil`。
+**参数**　仅自定义模式（1）允许设置 `interval`，范围为 1–99999 次。其他模式必须填 0。可用 `[CE_SyncCounterVibrationConfigCmd isValidMode:mode interval:interval]` 预先校验。模式或间隔无效时，初始化方法返回 `nil`。
 
-- `CECounterVibrationModeDefault`（0）搭配 `interval = 0`。每 100 次循环，在第 33、66、99、100 次各振动 3 次。
-- `CECounterVibrationModeCustom`（1）搭配 1–99999 次的间隔。每累计指定次数，设备振动 3 次。
+| mode | 模式 | 设备何时振动 | `interval` 示例（次） |
+| --- | --- | --- | --- |
+| 0 | 组合振动（原默认） | 每 100 次循环，在第 33、66、99、100 次触发振动 | 0 |
+| 1 | 自定义振动 | 每累计指定次数触发振动。右例为每 5 次 | 5 |
+| 2 | 末两位振动 | 末两位为 33、66、99 时振动，例如 33、66、99、133、166、199 | 0 |
+| 3 | 每 100 次振动 | 在 100、200、300 等整百次数振动 | 0 |
+| 4 | 固定计数振动 | 仅在 33、66、99 时振动，之后不循环 | 0 |
+| 5 | 关闭计数振动 | 继续计数，计数时不触发振动 | 0 |
 
-**调用示例**
+**调用示例**　下面的方法设置一种模式。设备确认成功后，再查询实际保存的配置。
 
 ```objc
-- (void)setCustomCounterVibration {
-    CE_SyncCounterVibrationConfigCmd *cmd =
-        [[CE_SyncCounterVibrationConfigCmd alloc]
-            initWithMode:CECounterVibrationModeCustom interval:33];
-    if (cmd) [self sendNewCommand:cmd];
-}
-
-- (void)restoreDefaultCounterVibration {
-    CE_SyncCounterVibrationConfigCmd *cmd =
-        [[CE_SyncCounterVibrationConfigCmd alloc]
-            initWithMode:CECounterVibrationModeDefault interval:0];
-    if (cmd) [self sendNewCommand:cmd];
+- (void)setCounterVibrationMode:(CECounterVibrationMode)mode interval:(NSInteger)interval {
+    CE_SyncCounterVibrationConfigCmd *cmd = [[CE_SyncCounterVibrationConfigCmd alloc]
+        initWithMode:mode interval:interval];
+    if (!cmd) {
+        NSLog(@"请检查计数振动模式和间隔");
+        return;
+    }
+    [[CEProductK6 shareInstance] sendCmdToDevice:cmd complete:^(NSError *error) {
+        if (error) {
+            if ([error.userInfo[@"status"] integerValue] == 0x07) {
+                NSLog(@"设备返回参数错误 07，请检查固件是否支持此模式");
+            } else {
+                NSLog(@"178 设置失败 %@", error.localizedDescription);
+            }
+            return;
+        }
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [self readCounterVibrationConfig];
+        });
+    }];
 }
 ```
 
-**结果怎么看**　两种示例任选一种执行。设置成功后读回 178，自定义示例应返回 `mode = 1`、`interval = 33`，恢复默认后两个值均为 0。
+下例选择每 100 次振动。测试其他模式时，替换这行调用即可。`readCounterVibrationConfig` 的实现见「读取计数振动」。
 
-**Demo 操作**　点「设置计数振动」（Set Counter Vibration），填入 33 并选「自定义模式」，或选「默认模式」恢复默认。
+```objc
+// [self setCounterVibrationMode:CECounterVibrationModeDefault interval:0];       // 组合振动
+[self setCounterVibrationMode:CECounterVibrationModeCustom interval:33];        // 每累计 33 次
+// [self setCounterVibrationMode:CECounterVibrationModeLastTwoDigits interval:0]; // 末两位
+// [self setCounterVibrationMode:CECounterVibrationModeEveryHundred interval:0];     // 每 100 次
+// [self setCounterVibrationMode:CECounterVibrationModeFixed interval:0];         // 仅 33、66、99
+// [self setCounterVibrationMode:CECounterVibrationModeOff interval:0];           // 关闭计数振动
+```
+
+**结果怎么看**　设置成功后应读回相同的 `mode` 和 `interval`。上例应读到 `mode = 1`、`interval = 33`。若选择模式 3，应读到 `3` 和 `0`。旧固件不支持新增模式 2–5 时，设备会返回参数错误 `07`，回调中的 `error.code` 为 `0x07`，`error.userInfo[@"status"]` 为 `@7`。此时请保留原配置显示。
+
+**Demo 操作**　点「设置计数振动」（Set Counter Vibration），等 Demo 读回当前模式再选择目标模式。只有选择自定义振动时才会弹出间隔输入框。设置成功后 Demo 自动读回，核对模式和间隔。
+
+<a id="fields-178"></a>
+
+**178 参数对照**　查询 178。收到配置通知后同时核对模式和计数间隔。
+
+| 设置参数 | Data 中的字段 | 如何核对 |
+| --- | --- | --- |
+| `mode` | `mode` | 自定义模式读回 1。支持 0–5。 |
+| `interval` | `interval` | 示例为 33 次。模式 1 可设 1–99999 次，其他模式填 0。 |
 
 ### 读取计数振动
 
@@ -1343,15 +1591,301 @@ Touch_CTRL_TYPE_READER 为阅读（3），Touch_CTRL_TYPE_PHOTO 为拍照（4）
 }
 ```
 
-**结果怎么看**　K88 的 `34 B2` 仅确认查询指令。请继续监听 178，收到 `33 B2` 的 5 字节配置后再读取 `Data.mode` 和 `Data.interval`。默认模式（0）返回 0，自定义模式（1）返回间隔次数（1–99999 次）。解析见下文「DataType 178 计数振动」。
+**结果怎么看**　`complete` 成功仅表示设备已受理查询。请从 178 通知读取 `Data.mode` 和 `Data.interval`。模式 0、2、3、4、5 的间隔都为 0，请按 `mode` 显示当前选项。解析见下文「DataType 178 计数振动」。
 
 **Demo 操作**　点「读取计数振动」（Read Counter Vibration），在「响应数据」查看 178。
+
+### 设置时间显示模式
+
+**SDK 接口**　`CE_SyncTimeDisplayModeCmd` (179 / 0xB3)
+
+**用途**　决定戒指亮屏时显示时间还是计数。设备掉电后保留设置。
+
+**参数**　仅需传入 `mode`。无效模式会使初始化返回 `nil`。
+
+| mode | 枚举 | 亮屏时的显示内容 |
+| --- | --- | --- |
+| 1 | `CETimeDisplayModeAlways` | 每次都显示时间（默认） |
+| 2 | `CETimeDisplayModeCountOnly` | 直接显示计数 |
+| 3 | `CETimeDisplayModeAfterTenMinutes` | 连续熄屏满 10 分钟后显示时间，否则显示计数 |
+
+**调用示例**
+
+```objc
+- (void)setTimeDisplayMode {
+    CE_SyncTimeDisplayModeCmd *cmd = [[CE_SyncTimeDisplayModeCmd alloc]
+        initWithMode:CETimeDisplayModeAfterTenMinutes];
+    if (cmd) [self sendNewCommand:cmd];
+}
+```
+
+**结果怎么看**　上例设置 `mode = 3`，设备自行计算熄屏时长。设置成功后可主动查询核对。
+
+**Demo 操作**　点「设置时间显示模式（179）」（Set Time Display Mode），选择一种模式。
+
+<a id="fields-179"></a>
+
+**179 参数对照**　查询 179。只需核对模式，10 分钟由设备计时。
+
+| 设置参数 | Data 中的字段 | 如何核对 |
+| --- | --- | --- |
+| `mode` | `mode` | 模式 3 读回 3，熄屏满 10 分钟后亮屏显示时间。 |
+
+### 读取时间显示模式
+
+**SDK 接口**　`CE_RequestTimeDisplayModeCmd` (179 / 0xB3)
+
+**用途**　查询设备保存的时间显示模式。
+
+**参数**　无需参数。
+
+**调用示例**
+
+```objc
+- (void)readTimeDisplayMode {
+    [self sendNewCommand:[CE_RequestTimeDisplayModeCmd new]];
+}
+```
+
+**结果怎么看**　命令应答表示查询已受理。等配置通知到达后读取 `Data.mode`，解析见下文「DataType 179 时间显示模式」。
+
+**Demo 操作**　点「读取时间显示模式（179）」（Read Time Display Mode），在「响应数据」查看模式编号和含义。
+
+### K88 五次礼拜提醒
+
+先校时，再按当地公历日期写入时间。设备最多保存 30 个日期，每天 5 场。新场次默认关闭，首次录入时先等 180 写入成功，再用 181 开启。重新上电后需要再次校时。普通断连不影响已校时设备的提醒。
+
+以下示例使用 2027 年 1 月 5 日，实际测试请使用设备当地的未来日期。180、181 单独发送，不能放入 `CE_SyncHybridCmd`。日期、时间或掩码不合法时，设置命令初始化返回 `nil`。
+
+#### 180 设置或修改礼拜时间
+
+**Demo 操作**　点「设置礼拜时间（180）」，选择同一天的晨礼和宵礼，输入时间后点「应用」。
+
+`mask` 从低到高依次选择晨、晌、晡、昏、宵礼。写入时，`minutes` 只传选中场次的时间，按这个顺序排列。每项为从当地午夜起算的分钟数，范围 0–1439。示例写入晨礼 05:30 和宵礼 19:35。
+
+```objc
+CE_SyncPrayerTimeCmd *times = [[CE_SyncPrayerTimeCmd alloc]
+    initWithYear:2027 month:1 day:5 mask:CEPrayerMaskFajr | CEPrayerMaskIsha
+    minutes:@[@330, @1175]];
+if (times) {
+    [CEProductK6.shareInstance sendCmdToDevice:times complete:^(NSError *error) {
+        if (error) NSLog(@"%@", error.localizedDescription);
+    }];
+}
+```
+
+如果只改晡礼，可传 `mask:CEPrayerMaskAsr minutes:@[@945]`。一次写入全部五场时，传 `mask:CEPrayerMaskAll minutes:@[@330, @735, @940, @1085, @1175]`。修改已有时间会保留原开关。
+
+<a id="fields-180"></a>
+
+**180 参数对照**　示例日期为 2027-01-05，假设当天原来没有记录。设置成功后查询 180，在每组 `Data.records` 中按年月日找这一天。下表用 `row` 表示找到的记录。
+
+| 设置参数 | Data 中的字段 | 如何核对 |
+| --- | --- | --- |
+| `year, month, day` | `row.year, row.month, row.day` | 按 2027、1、5 匹配，不用组号或数组下标定位日期。 |
+| `mask = 0x11` | — | 本次只修改晨礼和宵礼，设备不回传 mask。 |
+| — | `row.validMask` | 返回全天已设时间的场次。本例为 0x11。 |
+| `minutes[0] = 330` | `row.minutes[0]` | 晨礼为 05:30。写入数组只含选中的场次。 |
+| `minutes[1] = 1175` | `row.minutes[4]` | 宵礼为 19:35。读回数组固定五项，未设置的位置填 NSNull。 |
+| — | `row.enabledMask` | 新设场次默认关闭，读回 0x00。修改已有时间时保留原开关。 |
+
+本例第一次读回的 row.minutes 为 `[330, NSNull, NSNull, NSNull, 1175]`。0 表示午夜。要开启晨礼，请接着设置 181。
+
+#### 180 清除礼拜时间
+
+**Demo 操作**　点「清除礼拜时间（180）」，只选择要删除的日期和场次，核对后再确认。
+
+清除请单独测试。继续测试 181 时，请保留或重新设置晨礼和宵礼的时间。清除会同时移除选中场次的时间和开关。传 `CEPrayerMaskAll` 可清除整天的记录。仅暂停提醒时使用 181。
+
+```objc
+CE_SyncPrayerTimeCmd *clear = [[CE_SyncPrayerTimeCmd alloc]
+    initClearWithYear:2027 month:1 day:5 mask:CEPrayerMaskIsha];
+[CEProductK6.shareInstance sendCmdToDevice:clear complete:^(NSError *error) {
+    if (error) { NSLog(@"%@", error.localizedDescription); }
+}];
+```
+
+清除宵礼后重查 180。若原来只有晨礼和宵礼，`validMask` 从 `0x11` 变为 `0x01`，`minutes[4]` 为 `NSNull`，`enabledMask` 的宵礼位清零。清除最后一场后，设备不再返回该日期。
+
+#### 181 设置独立开关
+
+**Demo 操作**　点「设置礼拜开关（181）」，选择日期并逐场选择「开启」「关闭」或「不改」。
+
+`mask` 选择要修改的场次，`enabledMask` 指定其中要开启的场次。以下示例开启晨礼、关闭宵礼，其他三场不变。任一选中场次缺少时间，整条设置失败，`error.code` 为 `0x20`。
+
+```objc
+CE_SyncPrayerSwitchCmd *switches = [[CE_SyncPrayerSwitchCmd alloc]
+    initWithYear:2027 month:1 day:5 mask:CEPrayerMaskFajr | CEPrayerMaskIsha
+    enabledMask:CEPrayerMaskFajr];
+[CEProductK6.shareInstance sendCmdToDevice:switches complete:^(NSError *error) {
+    if (error) { NSLog(@"%@", error.localizedDescription); }
+}];
+```
+
+<a id="fields-181"></a>
+
+**181 参数对照**　沿用上例，先保留晨礼和宵礼的时间，再只开启晨礼。查询 181，在 `Data.records` 中按年月日找到同一条 `row`。
+
+| 设置参数 | Data 中的字段 | 如何核对 |
+| --- | --- | --- |
+| `year, month, day` | `row.year, row.month, row.day` | 与 180 相同，按 2027、1、5 查找。 |
+| `mask = 0x11` | — | 本次只修改晨礼和宵礼，设备不回传 mask。 |
+| — | `row.validMask` | 开关不改变已设时间的场次，本例仍为 0x11。 |
+| `enabledMask = 0x01` | `row.enabledMask` | 晨礼开、宵礼关。读回值包含当天全部开关，未选场次不变。 |
+
+本例读回 enabledMask = 0x01。只比较 mask 选中的位，忽略其他场次。要核对具体时间，请再查 180。
+
+#### 180 查询时间和开关
+
+**Demo 操作**　点「读取礼拜时间和开关（180）」，查看设备返回的全部日期。
+
+```objc
+[CEProductK6.shareInstance sendCmdToDevice:[CE_RequestPrayerTimeCmd new]
+    complete:^(NSError *error) {
+        if (error) { NSLog(@"%@", error.localizedDescription); }
+    }];
+```
+
+监听 `CEProductK6ReceiveDataNoticeKey` 并匹配 `DATA_TYPE_PRAYER_TIME`。设备分 6 组返回，每组 5 个日期槽位。每组对应一条通知。`Data.groupIndex` 从 1 到 6，`Data.groupCount` 为 6。`Data.records` 只含本组已使用的日期。每项包含 `year`、`month`、`day`、`validMask`、`enabledMask` 和五项 `minutes`。未设时间的位置是 `NSNull`，数字 `0` 表示 00:00。
+
+#### 181 仅查询开关
+
+**Demo 操作**　点「读取礼拜开关（181）」。只返回场次是否已设置、是否开启。
+
+```objc
+[CEProductK6.shareInstance sendCmdToDevice:[CE_RequestPrayerSwitchCmd new]
+    complete:^(NSError *error) {
+        if (error) { NSLog(@"%@", error.localizedDescription); }
+    }];
+```
+
+匹配 `DATA_TYPE_PRAYER_SWITCH`。设备分 3 组返回，每组 10 个日期槽位。SDK 每收到一组有效数据就通知一次。`Data.groupIndex` 从 1 到 3，`Data.groupCount` 为 3。每条记录包含与 180 相同的日期和掩码，不含 `minutes`。两个掩码的低五位依次对应晨、晌、晡、昏、宵。`validMask` 表示已设时间的场次，`enabledMask` 表示已开启的场次。
+
+两种查询的命令回调只表示设备是否受理。请在发送前监听通知，从 `userInfo[@"Data"]` 读取本组数据。空组的 `records` 为 `[]`，仍占一个组号。
+
+如需整表，每次查询单独汇总。按指令号、`tableVersion` 和 `groupIndex` 去重，收齐同一版本的全部组号后按组号合并。重查或断开时清空临时分组，未收齐时保留原表。源码 Demo 的 `receivePrayerGroup:type:` 提供了示例。
+
+#### 180 存储维护
+
+`status` 按位读取，`0x01` 表示已校时，`0x02` 表示需整理，`0x04` 表示需恢复。只有设备返回 `0x23`、`0x24` 或提示整理、恢复时才考虑维护。`0x21` 表示日期已满，应先校时或清除旧日期。
+
+先完成 180 全表查询，持久保存可信备份。若需恢复，禁止用异常表覆盖已有备份。确认已有可恢复数据后，在同一连接中紧接着调用 `initMaintenanceWithTableVersion:`，传入这次 180 返回的表版本。维护可能擦除数据，App 需自行确认备份、设备状态和表版本。SDK 不缓存整表，也不自动触发或重试维护。成功、超时或断线重连后都要先重新查询并核对，再按需从备份恢复仍未过期的场次。
+
+### 设置自动熄屏时间（182）
+
+**SDK 接口**　`CE_SyncAutoScreenOffTimeCmd` (182 / 0xB6)
+
+**用途**　设置戒指在最后一次有效触摸计数后保持亮屏的时间。每次有效计数都会重新计时，连续计数时保持亮屏。设备保存设置，断开蓝牙或重新上电后仍生效。
+
+**参数**　`seconds` 仅支持 10、20、30、40、50、60 秒，默认 10 秒。其他值会使初始化返回 `nil`。
+
+**调用示例**
+
+```objc
+- (void)setAutoScreenOffTime {
+    CE_SyncAutoScreenOffTimeCmd *cmd = [[CE_SyncAutoScreenOffTimeCmd alloc] initWithSeconds:30];
+    [CEProductK6.shareInstance sendCmdToDevice:cmd complete:^(NSError *error) {
+        if (error) NSLog(@"%@", error.localizedDescription);
+    }];
+}
+```
+
+**Demo 操作**　点「设置自动熄屏时间（182）」，选择「30 秒」。收到成功应答后，可用下方读取指令核对。
+
+<a id="fields-182"></a>
+
+**182 参数对照**　设置成功后查询 182，收到配置通知时核对秒数。
+
+| 设置参数 | Data 中的字段 | 如何核对 |
+| --- | --- | --- |
+| `seconds = 30` | `seconds` | 读回数字 30，单位为秒。 |
+
+### 读取自动熄屏时间（182）
+
+**SDK 接口**　`CE_RequestAutoScreenOffTimeCmd` (182 / 0xB6)
+
+**用途**　查询设备当前保存的自动熄屏时间，无需参数。
+
+**调用示例**
+
+```objc
+- (void)readAutoScreenOffTime {
+    [CEProductK6.shareInstance sendCmdToDevice:[CE_RequestAutoScreenOffTimeCmd new]
+        complete:^(NSError *error) {
+            if (error) NSLog(@"%@", error.localizedDescription);
+        }];
+}
+```
+
+**结果怎么看**　查询应答只表示设备已受理请求。请等待配置通知，按下文「DataType 182 自动熄屏时间」读取 `Data.seconds`。
+
+**Demo 操作**　点「读取自动熄屏时间（182）」，在「响应数据」中查看设备返回的秒数。
+
+### 查询待同步的历史计数（183）
+
+**SDK 接口**　`CE_RequestCounterHistoryCmd` (183 / 0xB7)
+
+**用途**　读取戒指中尚未由手机确认保存的增量记录。三种清零模式都支持历史同步。已确认的记录可能被设备回收，在 App 里查看历史时应查询本地数据库。
+
+**调用示例**　提前监听 `CEProductK6ReceiveDataNoticeKey`。等连接就绪后，单独发送 `CE_RequestCounterHistoryCmd`，无需传参。不要加入 `CE_SyncHybridCmd`。
+
+```objc
+- (void)requestCounterHistory {
+    [self sendNewCommand:[CE_RequestCounterHistoryCmd new]];
+}
+```
+
+**结果怎么看**　`complete` 成功仅表示设备已受理查询。随后通过 183 通知逐条接收记录，直到 `Data.isEnd` 为 `YES`。设备也会在重连订阅、清零或停手约 3 秒后尝试主动上报。主动上报和查询返回使用同一条接收路径，详见「DataType 183 历史计数」。
+
+**Demo 操作**　点「同步历史计数（183）」（Sync Count History）。若没有待同步记录，仍可收到 `isEnd = YES` 的通知。若只收到查询应答，可稍后重查。
+
+### 回复单条历史计数的保存结果（183）
+
+**SDK 接口**　`CE_SyncCounterHistoryResultCmd` (183 / 0xB7)
+
+**用途**　App 先将本条记录持久保存，再用此接口回复保存结果。SDK 不会自动回复保存成功。同一设备同一编号的相同记录再次到达时，核对已存内容后仍回复成功。相同编号但时间或次数不同则保留冲突信息，回复失败。
+
+| 回复参数 | 取值 |
+| --- | --- |
+| `recordId` | 本条通知的 `Data.recordId`，原记录编号 |
+| `count` | 本条通知的 `Data.count`，本段新增次数 |
+| `success` | 保存成功传 `YES`，失败传 `NO` |
+
+```objc
+- (void)replyToCounterHistory:(NSDictionary *)record saved:(BOOL)saved {
+    if (!record[@"isEnd"] || [record[@"isEnd"] boolValue]) return;
+    CE_SyncCounterHistoryResultCmd *result = [[CE_SyncCounterHistoryResultCmd alloc]
+        initWithRecordId:[record[@"recordId"] unsignedIntValue]
+        count:[record[@"count"] unsignedShortValue] success:saved];
+    if (result) [self sendNewCommand:result];
+}
+```
+
+**示例**　收到 `recordId = 1`、`count = 500` 时，先保存这条新增 500 次的记录。回复时传入 `recordId` 1 和 `count` 500，按保存结果传入 `success`。
+
+**重试与恢复**　设备收到成功结果才继续上传。即使 `success` 传 `NO`，`complete` 也可能成功，这仅表示设备收到了回复。未收到结果时设备约每 5 秒重发，最多重试 2 次。失败、超时或断连时记录会保留。设备最多缓存 127 段待确认记录，请尽快完成本地保存，后续可重新查询或重连补传。
+
+**Demo 操作**　Demo 在 `DataReceiver.m` 中自动处理 183，用户无需点击 177 的保存按钮。收到 `isEnd = YES` 的通知时不保存、不回复。
+
+<a id="fields-183"></a>
+
+**183 上报与回复**　设备主动补传或 App 查询 183 后，先检查 `isEnd`。有效记录逐条保存并回复保存结果。
+
+| Data 中的字段 | App 回复参数 | 处理方式 |
+| --- | --- | --- |
+| `isEnd` | — | YES 表示本批结束，不保存、不回复。 |
+| `recordId` | `recordId` | 原样回传记录编号。示例为 1。 |
+| `timestamp` | — | 保存设备本地秒数，回复中省略。0 表示日期未知。 |
+| `count` | `count` | 原样回传本段新增次数。示例为 500。 |
+| — | `success` | 保存成功或已存相同记录传 `YES`，失败传 `NO`。 |
+
+设备标识从 `notification.userInfo[@"deviceID"]` 读取。与 `Data.recordId` 一起用于去重，不写入回复。
 
 ### 怎么看新增设备上报
 
 在 Demo 的「响应数据」里先看 DataType，再按下面的小节找同一个编号。应用从 CEProductK6ReceiveDataNoticeKey 的通知中读取 userInfo。外层的 Data 是业务字典，文中的 Data.data 是这个字典里的 data 字段。
 
-Objective-C 示例共用下面的取值函数。把它放在控制器 .m 文件的 @implementation 之前。各节的 handleReport 方法放在 @implementation 内，在已有的接收通知方法里调用需要的处理方法。例如收到亮屏状态时调用 [self handleReport49:notification]。
+部分 Objective-C 示例使用指南中定义的辅助函数 `K6ReportData`，SDK 未提供该函数。把它放在控制器 .m 文件的 @implementation 之前。各节的 handleReport 方法放在 @implementation 内，在已有的接收通知方法里调用需要的处理方法。例如收到亮屏状态时调用 [self handleReport49:notification]。
 
 ```objc
 static NSDictionary *K6ReportData(NSNotification *note,
@@ -1445,7 +1979,7 @@ static NSDictionary *K6ReportData(NSNotification *note,
 **字段说明**
 
 - `steps` 是步数，`distance` 是距离（米），`calories` 以 0.1 千卡为单位，`heartNum` 是心率。
-- `type` 的低七位是运动类型，最高位是 GPS 标志。使用 `type & 0x7F` 读取运动类型，使用 `(type & 0x80) != 0` 读 GPS 标志。`pad_byte` 为保留字段。
+- `type` 的低七位是运动类型，最高位是 GPS 标志。使用 `type & 0x7F` 读取运动类型，使用 `(type & 0x80) != 0` 读 GPS 标志。
 - `body_temp` 是设备上报的体温原值，按对应固件的规则换算。
 - `time` 是 SDK 收到本包时记录的 Unix 秒数。`start_time` 是设备上报的运动开始时间，单位为秒。
 
@@ -1478,7 +2012,7 @@ static NSDictionary *K6ReportData(NSNotification *note,
 **字段说明**
 
 - `curr_time` 是本批记录的起始时间，`sn` 是序号。`dlt_count` 是设备报告的条数。处理时遍历实际返回的 `dlt_data`，SDK 单批最多解析 15 项。
-- `type` 的低七位是运动类型，最高位是 GPS 标志。`pad_byte` 为保留字段。
+- `type` 的低七位是运动类型，最高位是 GPS 标志。
 - `dlt_data` 每项是一分钟的记录。`steps`、`distance` 和 `calories` 分别对应步数、距离和热量。SDK 原样返回字段值，展示时按对应固件约定换算。
 - `body_temp_max` 和 `body_temp_avl` 分别是体温最高值和平均值。`heart_rate_max` 和 `heart_rate_avl` 分别是心率最高值和平均值。
 
@@ -1598,7 +2132,7 @@ static NSDictionary *K6ReportData(NSNotification *note,
 
 **协议类型**　`DATA_TYPE_TOUCH_CONTROL` (59 / 0x3B)
 
-**用途**　设备报告当前触控模式时，用这条通知更新触控设置页。
+**用途**　设备报告当前触控模式时，用这条通知更新触控设置页。 [查看设置与返回字段对照](#fields-59)
 
 **字段说明**
 
@@ -1625,7 +2159,7 @@ static NSDictionary *K6ReportData(NSNotification *note,
 
 **协议类型**　`DATA_TYPE_SCREEN_BRIGHTNESS` (161 / 0xA1)
 
-**用途**　设备上报亮度档位时，用这条通知更新亮度设置页。
+**用途**　设备上报亮度档位时，用这条通知更新亮度设置页。 [查看设置与返回字段对照](#fields-161)
 
 **字段说明**
 
@@ -1652,7 +2186,7 @@ static NSDictionary *K6ReportData(NSNotification *note,
 
 **协议类型**　`DATA_TYPE_MOTOR_VIBRATION_STRENGTH` (171 / 0xAB)
 
-**用途**　设备上报马达振动档位时，用这条通知更新设置页。
+**用途**　设备上报马达振动档位时，用这条通知更新设置页。 [查看设置与返回字段对照](#fields-171)
 
 **字段说明**
 
@@ -1679,7 +2213,7 @@ static NSDictionary *K6ReportData(NSNotification *note,
 
 **协议类型**　`DATA_TYPE_NIGHT_MODE` (160 / 0xA0)
 
-**用途**　设备上报夜间模式设置时，用这条通知同步开关和时间段。
+**用途**　设备上报夜间模式设置时，用这条通知同步开关和时间段。 [查看设置与返回字段对照](#fields-160)
 
 **字段说明**
 
@@ -1713,7 +2247,7 @@ static NSDictionary *K6ReportData(NSNotification *note,
 
 **协议类型**　`DATA_TYPE_DRUG_USE_ALARM` (164 / 0xA4)
 
-**用途**　发送 `CE_RequestDrugUseAlarmInfoCmd` 后，从这条通知读取设备当前保存的服药计划。
+**用途**　发送 `CE_RequestDrugUseAlarmInfoCmd` 后，从这条通知读取设备当前保存的服药计划。 [查看设置与返回字段对照](#fields-164)
 
 **字段说明**
 
@@ -1747,7 +2281,7 @@ static NSDictionary *K6ReportData(NSNotification *note,
 
 **协议类型**　`DATA_TYPE_NEW_ALARM_DATA` (166 / 0xA6)
 
-**用途**　发送 `CE_RequestNewAlarmInfoCmd` 后，逐条接收设备闹钟。每收到一条，就按槽位更新对应记录。
+**用途**　发送 `CE_RequestNewAlarmInfoCmd` 后，逐条接收设备闹钟。每收到一条，就按槽位更新对应记录。 [查看设置与返回字段对照](#fields-166)
 
 **字段说明**
 
@@ -1779,7 +2313,7 @@ static NSDictionary *K6ReportData(NSNotification *note,
 
 **协议类型**　`DATA_TYPE_NEW_ALARM_REMINDER` (167 / 0xA7)
 
-**用途**　展示当前正在响铃的闹钟。
+**用途**　展示当前正在响铃的闹钟。 [查看响铃事件与 168 控制参数](#fields-168)
 
 **字段说明**
 
@@ -1811,7 +2345,7 @@ static NSDictionary *K6ReportData(NSNotification *note,
 
 **协议类型**　`DATA_TYPE_NEW_ALARM_SETTING` (169 / 0xA9)
 
-**用途**　发送 `CE_RequestNewAlarmSettingCmd` 后，用这条通知刷新设备的全局提醒设置。
+**用途**　发送 `CE_RequestNewAlarmSettingCmd` 后，用这条通知刷新设备的全局提醒设置。 [查看设置与返回字段对照](#fields-169)
 
 **字段说明**
 
@@ -1841,7 +2375,7 @@ static NSDictionary *K6ReportData(NSNotification *note,
 
 **协议类型**　`DATA_TYPE_MUSLIM_PRAYER_ALARM` (172 / 0xAC)
 
-**用途**　发送 `YD_RequestMuslimPrayerAlarmCmd` 后，用这条通知读取完整配置。提醒触发事件由 DataType 173 上报。
+**用途**　发送 `YD_RequestMuslimPrayerAlarmCmd` 后，用这条通知读取完整配置。提醒触发事件由 DataType 173 上报。 [查看设置与返回字段对照](#fields-172)
 
 **字段说明**
 
@@ -1874,7 +2408,7 @@ static NSDictionary *K6ReportData(NSNotification *note,
 
 **字段说明**
 
-- 固件的触发包可以为空。空包也是一次提醒事件，SDK 会在 `Data` 中返回 `isOpen` 为 1。
+- 收到此通知表示祈祷提醒已触发。此时 `Data.isOpen` 为 1。
 - 事件可能附带 `startHour`、`startMin`、`endHour`、`endMin`、`interval` 和 `weekRepeat`。用实际收到的字段展示内容。读取完整设置时使用 `YD_RequestMuslimPrayerAlarmCmd`，处理 172 上报。
 
 **解析示例**
@@ -1902,11 +2436,11 @@ static NSDictionary *K6ReportData(NSNotification *note,
 
 **协议类型**　`DATA_TYPE_VIBRATION_CONFIG` (174 / 0xAE)
 
-**用途**　发送 `CE_RequestVibrationConfigCmd` 后，用设备返回的参数更新振动设置页。
+**用途**　发送 `CE_RequestVibrationConfigCmd` 后，用设备返回的参数更新振动设置页。 [查看设置与返回字段对照](#fields-174)
 
 **字段说明**
 
-- `Data.version` 为协议版本，当前为 2。
+- `Data.vibrationType` 为 1 表示计数振动，2 表示提醒振动。旧固件可能省略此字段，此时只读取以下四项参数。
 - `Data.strengthLevel` 为 1 弱、2 中、3 强。`Data.repeatCount` 为重复次数，范围 1–20。
 - `Data.durationMs` 为每次振动时长，`Data.pauseMs` 为停顿时长，单位均为毫秒。
 
@@ -1916,20 +2450,25 @@ static NSDictionary *K6ReportData(NSNotification *note,
 - (void)handleReport174:(NSNotification *)notification {
     NSDictionary *data = K6ReportData(
         notification, DATA_TYPE_VIBRATION_CONFIG);
-    if (!data[@"version"]) return;
-    NSLog(@"版本 %@，强度 %@，重复 %@ 次，振动 %@ ms，停顿 %@ ms",
-          data[@"version"], data[@"strengthLevel"], data[@"repeatCount"],
+    if (!data) return;
+    if (data[@"vibrationType"]) {
+        NSInteger type = [data[@"vibrationType"] integerValue];
+        if (type == CEVibrationTypeCounter) NSLog(@"计数振动");
+        if (type == CEVibrationTypeReminder) NSLog(@"提醒振动");
+    }
+    NSLog(@"强度 %@，重复 %@ 次，振动 %@ ms，停顿 %@ ms",
+          data[@"strengthLevel"], data[@"repeatCount"],
           data[@"durationMs"], data[@"pauseMs"]);
 }
 ```
 
-**示例结果**　依次收到 2、3、5、500、400，表示协议版本 2，强档，重复 5 次，每次振动 500 毫秒，停顿 400 毫秒。
+**示例结果**　上面的提醒振动示例应读到 `vibrationType = 2`、`strengthLevel = 3`、`repeatCount = 5`、`durationMs = 500`、`pauseMs = 400`，即强档，重复 5 次，每次振动 500 毫秒，两次之间停顿 400 毫秒。
 
 #### DataType 175  周期振动提醒
 
 **协议类型**　`DATA_TYPE_PERIODIC_VIBRATION_REMINDER` (175 / 0xAF)
 
-**用途**　发送 `CE_RequestPeriodicVibrationReminderCmd` 后，刷新提醒开关和已保存的时间间隔。
+**用途**　发送 `CE_RequestPeriodicVibrationReminderCmd` 后，刷新提醒开关和已保存的时间间隔。 [查看设置与返回字段对照](#fields-175)
 
 **字段说明**
 
@@ -1948,17 +2487,17 @@ static NSDictionary *K6ReportData(NSNotification *note,
 }
 ```
 
-**示例结果**　`isOpen = 0`、`intervalMinutes = 60` 表示提醒已关闭，设备保留 60 分钟的间隔。
+**示例结果**　开启 60 分钟提醒后，`isOpen = 1`、`intervalMinutes = 60`。关闭后再读，`isOpen = 0`，间隔仍为 60。
 
 #### DataType 176  计数器重置模式
 
 **协议类型**　`DATA_TYPE_COUNTER_RESET_MODE` (176 / 0xB0)
 
-**用途**　发送 `CE_RequestCounterResetModeCmd` 后，确认长按清零所需的连接条件。
+**用途**　发送 `CE_RequestCounterResetModeCmd` 后，按设备返回的值显示当前清零权限。 [查看设置与返回字段对照](#fields-176)
 
 **字段说明**
 
-- `Data.resetMode` 为 1 时需要连接 App，为 2 时可直接长按清零。
+- `Data.resetMode` 为 1 时需要 App 保存快照，2 时允许离线长按，3 时仅允许手机通过 163 清零。
 
 **解析示例**
 
@@ -1967,22 +2506,26 @@ static NSDictionary *K6ReportData(NSNotification *note,
     NSDictionary *data = K6ReportData(notification, DATA_TYPE_COUNTER_RESET_MODE);
     NSNumber *mode = data[@"resetMode"];
     if (!mode) return;
-    NSLog(@"重置计数器%@",
-          mode.integerValue == CECounterResetModeWithApp ? @"需要 App" : @"无需 App");
+    switch (mode.integerValue) {
+        case CECounterResetModeWithApp:    NSLog(@"需要 App 保存"); break;
+        case CECounterResetModeWithoutApp: NSLog(@"戒指或手机清零"); break;
+        case CECounterResetModeAppOnly:    NSLog(@"仅手机清零"); break;
+        default: return;
+    }
 }
 ```
 
-**示例结果**　`resetMode = 1` 时，设备长按清零前会向已连接的 App 发送保存请求（177）。
+**示例结果**　读到 `Data.resetMode = 3` 时显示「仅手机清零」。设备禁止长按清零，不触发 177。
 
 #### DataType 177  计数保存请求
 
 **协议类型**　`DATA_TYPE_COUNTER_SAVE_REQUEST` (177 / 0xB1)
 
-**用途**　将 176 设为「需要 App」后，保持 K88 连接，长按设备 5 秒，设备主动上报清零前的计数。SDK 自动回复接收应答 `34 B1`。App 必须先保存计数，再按实际结果回复 `31 B1`。
+**用途**　将 176 设为「需要 App」后，保持 K88 连接，长按设备 5 秒或从手机发起清零，设备主动上报清零前的计数。App 必须先保存计数，再用 `CE_SyncCounterSaveResultCmd` 回复实际保存结果。 [查看上报与回复参数](#fields-177)
 
 **接入时机**　在连接期间持续监听 `CEProductK6ReceiveDataNoticeKey`，避免关闭设置页后漏收请求。在前文的 `receiveNewCommandData:` 中调用 `[self handleReport177:notification]`。已有 Demo 接收逻辑时，避免重复注册处理同一请求。
 
-**字段说明**　请求共 10 字节，多字节整数使用小端序。SDK 已将各字段解析为 `NSNumber`。
+**字段说明**　以下字段均为 `NSNumber`。
 
 - `Data.roundNumber` 为轮次编号，32 位无符号整数。
 - `Data.requestNumber` 为请求编号，16 位无符号整数。
@@ -2018,7 +2561,7 @@ static NSDictionary *K6ReportData(NSNotification *note,
 }
 ```
 
-**示例结果**　设备上报 `01 00 00 00 02 00 58 00 00 00`，表示第 1 轮第 2 次请求，清零前计数为 88。保存成功时回复数据为 `01 00 00 00 02 00 01`，保存失败时为 `01 00 00 00 02 00 02`。
+**示例结果**　收到 `roundNumber = 1`、`requestNumber = 2`、`counterNum = 88` 时，保存第 1 轮第 2 次请求的计数 88。回复时原样传入轮次和请求编号，保存成功传 `success:YES`，失败传 `success:NO`。
 
 **Demo 操作**　用可丢弃的计数测试。将 176 设为「需要 App」并保持连接，长按设备 5 秒。K88 发出 177 后只等 **3 秒**。看到本地保存提示后立即点击「发送保存成功（177）」。若不点击，设备超时后保留原计数，Demo 也保留本地记录。
 
@@ -2026,12 +2569,12 @@ static NSDictionary *K6ReportData(NSNotification *note,
 
 **协议类型**　`DATA_TYPE_COUNTER_VIBRATION_CONFIG` (178 / 0xB2)
 
-**用途**　发送 `CE_RequestCounterVibrationConfigCmd` 后，确认当前使用的计数振动规则。
+**用途**　发送 `CE_RequestCounterVibrationConfigCmd` 后，确认当前使用的计数振动规则。 [查看设置与返回字段对照](#fields-178)
 
 **字段说明**
 
-- `Data.mode` 为 0 默认、1 自定义。
-- `Data.interval` 的单位为次，默认模式返回 0，自定义模式返回 1–99999 次。按分钟提醒的间隔请读取 175 的 `Data.intervalMinutes`。
+- `Data.mode` 取值 0–5，对应「设置计数振动」中的六种模式。
+- `Data.interval` 为计数间隔，单位为次。模式 1 返回 1–99999，其他模式返回 0。按分钟提醒的间隔请读取 175 的 `Data.intervalMinutes`。
 
 **解析示例**
 
@@ -2040,15 +2583,164 @@ static NSDictionary *K6ReportData(NSNotification *note,
     NSDictionary *data = K6ReportData(
         notification, DATA_TYPE_COUNTER_VIBRATION_CONFIG);
     if (!data[@"mode"] || !data[@"interval"]) return;
-    if ([data[@"mode"] integerValue] == CECounterVibrationModeDefault) {
-        NSLog(@"默认模式，每 100 次循环");
-    } else {
-        NSLog(@"自定义模式，每计数 %@ 次振动 3 次", data[@"interval"]);
+    CECounterVibrationMode mode = [data[@"mode"] integerValue];
+    switch (mode) {
+        case CECounterVibrationModeDefault:
+            NSLog(@"组合振动，每 100 次循环"); break;
+        case CECounterVibrationModeCustom:
+            NSLog(@"自定义振动，每累计 %@ 次触发振动", data[@"interval"]); break;
+        case CECounterVibrationModeLastTwoDigits:
+            NSLog(@"末两位为 33、66、99 时振动"); break;
+        case CECounterVibrationModeEveryHundred:
+            NSLog(@"每 100 次振动"); break;
+        case CECounterVibrationModeFixed:
+            NSLog(@"仅在 33、66、99 时振动"); break;
+        case CECounterVibrationModeOff:
+            NSLog(@"已关闭计数振动，继续计数"); break;
+        default:
+            NSLog(@"未知振动模式 %@", data[@"mode"]); break;
     }
 }
 ```
 
-**示例结果**　`mode = 1`、`interval = 33` 表示每累计 33 次振动 3 次。
+**示例结果**　上例自定义模式返回 `mode = 1`、`interval = 33`。`mode = 2` 表示末两位振动，计数到 133 时仍会振动。`mode = 4` 表示固定计数振动，计数到 133 时不会振动。
+
+#### DataType 179  时间显示模式
+
+**协议类型**　`DATA_TYPE_TIME_DISPLAY_MODE` (179 / 0xB3)
+
+**用途**　在 `CEProductK6ReceiveDataNoticeKey` 通知中读取设备当前配置。 [查看设置与返回字段对照](#fields-179)
+
+```objc
+- (void)handleReport179:(NSNotification *)notification {
+    NSDictionary *data = K6ReportData(notification, DATA_TYPE_TIME_DISPLAY_MODE);
+    if (!data[@"mode"]) return;
+    switch ([data[@"mode"] integerValue]) {
+        case CETimeDisplayModeAlways: NSLog(@"每次亮屏显示时间"); break;
+        case CETimeDisplayModeCountOnly: NSLog(@"直接显示计数"); break;
+        case CETimeDisplayModeAfterTenMinutes: NSLog(@"熄屏满 10 分钟后显示时间"); break;
+    }
+}
+```
+
+**示例结果**　若读到 `mode = 3`，连续熄屏 9 分钟后亮屏显示计数，连续熄屏满 10 分钟后亮屏显示时间。
+
+#### DataType 180  五次礼拜时间和开关
+
+**协议类型**　`DATA_TYPE_PRAYER_TIME` (180 / 0xB4)
+
+**用途**　读取礼拜时间和开关。设备把 30 个日期槽位分成 6 组，每组 5 个。SDK 每收到一组有效数据就发送一次 `CEProductK6ReceiveDataNoticeKey` 通知。Demo 在 `receivePrayerGroup:type:` 中收齐同一版本的 6 组后展示完整日程。 [查看设置与返回字段对照](#fields-180)
+
+**返回字段**　从 `notification.userInfo[@"Data"]` 取出当前组。`groupIndex` 为 1–6，`groupCount` 为 6，`tableVersion` 是表版本，`status` 表示校时和存储状态。`records` 只包含本组已使用的日期，空数组也算收到一组。
+
+```objc
+- (void)handleReport180:(NSNotification *)notification {
+    NSDictionary *info = notification.userInfo;
+    if ([info[@"DataType"] integerValue] != DATA_TYPE_PRAYER_TIME) return;
+    NSDictionary *group = info[@"Data"];
+    if (!group[@"records"]) return;
+    NSLog(@"表版本 %@，第 %@/%@ 组", group[@"tableVersion"], group[@"groupIndex"], group[@"groupCount"]);
+    for (NSDictionary *day in group[@"records"]) {
+        NSArray *minutes = day[@"minutes"];
+        if (minutes.count != 5 || minutes[0] == NSNull.null) continue;
+        NSInteger fajr = [minutes[0] integerValue];
+        BOOL on = ([day[@"enabledMask"] integerValue] & CEPrayerMaskFajr) != 0;
+        NSLog(@"%@-%@-%@ 晨礼 %02ld:%02ld %@", day[@"year"], day[@"month"],
+              day[@"day"], (long)(fajr / 60), (long)(fajr % 60), on ? @"已开启" : @"已关闭");
+    }
+}
+```
+
+**示例结果**　本例的 `minutes[0] = 330`、`minutes[4] = 1175` 分别表示晨礼 05:30 和宵礼 19:35。新建当天的 `enabledMask = 0x00`。用 181 开启晨礼后，再查 180，`enabledMask = 0x01`。
+
+#### DataType 181  五次礼拜开关
+
+**协议类型**　`DATA_TYPE_PRAYER_SWITCH` (181 / 0xB5)
+
+**用途**　读取每日开关。设备把 30 个日期槽位分成 3 组，每组 10 个。SDK 每收到一组有效数据就发送一次 `CEProductK6ReceiveDataNoticeKey` 通知。Demo 收齐同一版本的 3 组后展示完整开关列表。 [查看设置与返回字段对照](#fields-181)
+
+**返回字段**　从 `notification.userInfo[@"Data"]` 读取 `groupIndex`（1–3）、`groupCount`（3）、`tableVersion`、`status` 和 `records`。空数组也算收到一组。每条记录含年月日、已设时间的场次 `validMask` 和已开启的场次 `enabledMask`。低五位依次对应晨、晌、晡、昏、宵礼，不含 `minutes`。
+
+```objc
+- (void)handleReport181:(NSNotification *)notification {
+    NSDictionary *info = notification.userInfo;
+    if ([info[@"DataType"] integerValue] != DATA_TYPE_PRAYER_SWITCH) return;
+    NSDictionary *group = info[@"Data"];
+    if (!group[@"records"]) return;
+    NSLog(@"表版本 %@，第 %@/%@ 组", group[@"tableVersion"], group[@"groupIndex"], group[@"groupCount"]);
+    for (NSDictionary *day in group[@"records"]) {
+        BOOL valid = ([day[@"validMask"] integerValue] & CEPrayerMaskIsha) != 0;
+        BOOL enabled = ([day[@"enabledMask"] integerValue] & CEPrayerMaskIsha) != 0;
+        NSLog(@"宵礼 %@", !valid ? @"未设置" : (enabled ? @"已开启" : @"已关闭"));
+    }
+}
+```
+
+**示例结果**　晨礼与宵礼均已设置时间，`validMask = 0x11`。仅开启晨礼时，`enabledMask = 0x01`，示例中的宵礼显示为已关闭。
+
+#### DataType 182  自动熄屏时间
+
+**协议类型**　`DATA_TYPE_AUTO_SCREEN_OFF_TIME` (182 / 0xB6)
+
+**用途**　在 `CEProductK6ReceiveDataNoticeKey` 通知中读取设备保存的秒数。 [查看设置与返回字段对照](#fields-182)
+
+```objc
+- (void)handleReport182:(NSNotification *)notification {
+    NSDictionary *info = notification.userInfo;
+    if ([info[@"DataType"] integerValue] != DATA_TYPE_AUTO_SCREEN_OFF_TIME) return;
+    NSDictionary *data = info[@"Data"];
+    NSNumber *seconds = data[@"seconds"];
+    if (seconds) NSLog(@"自动熄屏时间 %@ 秒", seconds);
+}
+```
+
+**示例结果**　`seconds = 30` 表示最后一次有效触摸计数后，设备等待 30 秒再熄屏。
+
+#### DataType 183  历史计数
+
+**协议类型**　`DATA_TYPE_COUNTER_HISTORY` (183 / 0xB7)
+
+**用途**　接收每段新增次数并按记录发生时间统计。查询和重连补传都会进入此通知。请在连接前注册，关闭功能页后仍要处理。 [查看上报与回复参数](#fields-183)
+
+| 通知字段 | 含义 | 处理方式 |
+| --- | --- | --- |
+| `userInfo[@"deviceID"]` | 当前外设的 Core Bluetooth UUID 字符串 | 在本机与记录编号组成唯一键，用于去重 |
+| `Data.isEnd` | `YES` 表示本批结束 | 结束时不保存、不回复 |
+| `Data.recordId` | 无符号 32 位，正常记录非零 | 保留完整编号，不转为有符号 32 位 |
+| `Data.timestamp` | 无符号 32 位，从 1970 年当地零点起的秒数 | 已含时区，按零偏移取年月日。0 表示日期未知 |
+| `Data.count` | 无符号 16 位，1–65535 | 只累加本段新增次数，同一轮清零可能有多段 |
+
+**解析示例**　以下使用 Demo 的 `CounterHistoryStore.h`。连接会话的标识及保存队列由 App 管理。示例中的 `session` 是接收时的连接代次，每次断开时递增。请参考 Demo 的 `DataReceiver.m`，避免在下一次连接中回复旧请求。
+
+```objc
+- (void)handleReport183:(NSNotification *)notification {
+    NSDictionary *record = K6ReportData(notification, DATA_TYPE_COUNTER_HISTORY);
+    NSString *deviceID = notification.userInfo[@"deviceID"];
+    CEProductK6 *device = CEProductK6.shareInstance;
+    if (!record[@"isEnd"] || device.status != ProductStatus_completed ||
+        ![device.peripheral.identifier.UUIDString isEqualToString:deviceID]) return;
+    // 此处可标记本次连接支持历史同步，包括只收到结束通知的情况。
+    if ([record[@"isEnd"] boolValue]) return;
+
+    NSUInteger session = self.historySession;
+    dispatch_async(self.historyQueue, ^{
+        CounterHistorySaveResult status =
+            [CounterHistoryStore saveRecord:record forDeviceID:deviceID];
+        BOOL saved = status == CounterHistorySaved || status == CounterHistoryDuplicate;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (self.historySession != session || device.status != ProductStatus_completed ||
+                ![device.peripheral.identifier.UUIDString isEqualToString:deviceID]) return;
+            [self replyToCounterHistory:record saved:saved];
+        });
+    });
+}
+```
+
+**存储与统计**　Demo 在 Application Support 的 `CounterHistory.sqlite` 中用设备标识和记录编号去重。新记录和待上传标记在同一事务中提交，失败时回滚。同编号、不同内容的记录另存到 `conflicts`。Demo 只演示本地保存。接入云端时，使用可跨手机识别同一戒指的稳定设备标识，并在服务端对该标识与记录编号再次去重。
+
+**Demo 操作**　点「查看历史统计（183）」（View History Statistics）。页面展示最近 7 个有记录的日、周、月时段，周一为每周第一天，累计包含所有时段。时间戳为 0 的记录单列「日期未知」，只加入总数。不要使用手机收到补传的时间替代发生时间。
+
+**核对示例**　离线计 500 次，按模式 02 清零，再计 200 次。重连后，163 当前值为 200，183 新增累计 700。重复补传仍为 700。跨日、显示从 99999 回到 0、清零或重启都不能删除既有历史。177 只保留清零前快照。升级前若用 177 做过统计，请保留旧基数并核对交接时间，两套编号不能直接对应。
 
 #### DataType 250  设备固件日志
 

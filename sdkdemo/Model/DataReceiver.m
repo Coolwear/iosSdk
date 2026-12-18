@@ -6,6 +6,7 @@
 //
 
 #import "DataReceiver.h"
+#import "CounterHistoryStore.h"
 #import "DeviceInfoModel.h"
 #import <BluetoothLibrary/BluetoothLibrary.h>
 
@@ -67,6 +68,9 @@ NSNotificationName const CECounterSavePendingDidChange = @"CECounterSavePendingD
     dispatch_queue_t _counterSaveQueue;
     NSDictionary *_counterSaveRequest;
     __weak CBPeripheral *_counterPeripheral;
+    dispatch_queue_t _historyQueue;
+    NSUInteger _historySession;
+    __weak CBPeripheral *_historyPeripheral;
 }
 
 + (instancetype)shared{
@@ -82,6 +86,7 @@ NSNotificationName const CECounterSavePendingDidChange = @"CECounterSavePendingD
 - (instancetype)_init {
     if (self = [super init]) {
         _counterSaveQueue = dispatch_queue_create("com.coolwear.demo.counter-save", DISPATCH_QUEUE_SERIAL);
+        _historyQueue = dispatch_queue_create("com.coolwear.demo.counter-history", DISPATCH_QUEUE_SERIAL);
         [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(receiveBleData:) name:CEProductK6ReceiveDataNoticeKey object:nil];
         [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(bluetoothStatusChanged:) name:ProductStatusChangeNoticeKey object:nil];
 //        [self initSubject];
@@ -200,6 +205,62 @@ NSNotificationName const CECounterSavePendingDidChange = @"CECounterSavePendingD
     }];
 }
 
+- (BOOL)supportsCounterHistory {
+    CEProductK6 *product = CEProductK6.shareInstance;
+    return _historyPeripheral && _historyPeripheral == product.peripheral && product.status == ProductStatus_completed;
+}
+
+- (void)loadHistoryStatisticsForDeviceID:(NSString *)deviceID completion:(void (^)(NSDictionary *))completion {
+    dispatch_async(_historyQueue, ^{
+        NSDictionary *statistics = [CounterHistoryStore statisticsForDeviceID:deviceID];
+        dispatch_async(dispatch_get_main_queue(), ^{ completion(statistics); });
+    });
+}
+
+// App 启动时注册接收通知。主动补传和查询返回均走此处，不依赖功能页是否已打开。
+- (void)receiveCounterHistory:(NSDictionary *)info {
+    CEProductK6 *product = CEProductK6.shareInstance;
+    CBPeripheral *peripheral = product.peripheral;
+    NSString *deviceID = info[@"deviceID"];
+    NSDictionary *data = info[@"Data"];
+    if (product.status != ProductStatus_completed || ![peripheral.identifier.UUIDString isEqualToString:deviceID] ||
+        ![data isKindOfClass:NSDictionary.class] || !data[@"isEnd"]) { return; }
+
+    // SDK 仅对合法的 31 B7 发布通知。查询应答 34 B7 不会进入此分支。
+    _historyPeripheral = peripheral;
+    if ([data[@"isEnd"] boolValue]) {
+        [NSNotificationCenter.defaultCenter postNotificationName:@"DataReceivceFinish" object:nil userInfo:info];
+        return;
+    }
+    NSUInteger session = _historySession;
+    dispatch_async(_historyQueue, ^{
+        CounterHistorySaveResult result = [CounterHistoryStore saveRecord:data forDeviceID:deviceID];
+        dispatch_async(dispatch_get_main_queue(), ^{
+            // 写盘期间断开或切换设备时，保留落盘记录，等本条重传后再确认。
+            if (session != self->_historySession || peripheral != product.peripheral || !self.supportsCounterHistory) { return; }
+            BOOL saved = result == CounterHistorySaved || result == CounterHistoryDuplicate;
+            CE_SyncCounterHistoryResultCmd *reply = [[CE_SyncCounterHistoryResultCmd alloc]
+                initWithRecordId:[data[@"recordId"] unsignedIntValue] count:[data[@"count"] unsignedShortValue] success:saved];
+            if (!reply) { return; }
+            [product sendCmdToDevice:reply complete:^(NSError *error) {
+                if (error && session == self->_historySession) {
+                    CELogCounterResult([NSString stringWithFormat:NSLocalizedString(@"183 Reply failed. Sync again. %@", nil),
+                                        error.localizedDescription], @"ERR");
+                }
+            }];
+            NSString *status = nil;
+            switch (result) {
+                case CounterHistorySaved: status = NSLocalizedString(@"Saved (01)", nil); break;
+                case CounterHistoryDuplicate: status = NSLocalizedString(@"Already saved, counted once (01)", nil); break;
+                case CounterHistoryConflict: status = NSLocalizedString(@"Record ID conflict (02)", nil); break;
+                case CounterHistorySaveFailed: status = NSLocalizedString(@"Save failed (02)", nil); break;
+            }
+            CELogCounterResult([NSString stringWithFormat:NSLocalizedString(@"183 Record %@ · %@ counts · %@", nil),
+                                data[@"recordId"], data[@"count"], status], saved ? @"INFO" : @"ERR");
+        });
+    });
+}
+
 - (void)receiveBleData:(NSNotification *)noti{
     
     NSDictionary *receiveData = CEReceivedDataWithoutDeviceLogs(noti.userInfo);
@@ -217,6 +278,9 @@ NSNotificationName const CECounterSavePendingDidChange = @"CECounterSavePendingD
     
     K6_DataFuncType dataFuncType = [receiveData[@"DataType"] integerValue];
     switch (dataFuncType) {
+        case DATA_TYPE_COUNTER_HISTORY:
+            [self receiveCounterHistory:receiveData];
+            return;
         case DATA_TYPE_SLEEP: {
  //            [self parseSleepData:(NSArray *)data];
             break;
@@ -497,6 +561,8 @@ NSNotificationName const CECounterSavePendingDidChange = @"CECounterSavePendingD
     NSInteger status = [noti.object intValue];
     // 设备快速重连时可能复用原来的 CBPeripheral，旧请求不能跨连接回复。
     if (status != ProductStatus_completed) {
+        _historySession++;
+        _historyPeripheral = nil;
         _counterSaveRequest = nil;
         _counterPeripheral = nil;
         [self updatePendingCounterSave:nil];

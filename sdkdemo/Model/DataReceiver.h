@@ -46,6 +46,13 @@ FOUNDATION_EXPORT NSNotificationName const CECounterSavePendingDidChange;
 - (void)loadSavedCountsForDeviceID:(NSString *)deviceID
                          completion:(void (^)(NSArray<NSDictionary *> *records, NSError * _Nullable error))completion;
 
+/// 仅在本次连接收到有效的 31 B7（包括全零结束包）后为 YES。
+@property (nonatomic, readonly) BOOL supportsCounterHistory;
+
+/// 仅读取当前设备保存在本机的 183 统计，不叠加 163、177。
+- (void)loadHistoryStatisticsForDeviceID:(NSString *)deviceID
+                              completion:(void (^)(NSDictionary * _Nullable statistics))completion;
+
 @end
 
 NS_ASSUME_NONNULL_END

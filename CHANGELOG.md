@@ -2,6 +2,21 @@
 
 本文档记录 CoolWear iOS SDK、Demo 以及配套文档的重要修改。
 
+## 2026-12-18
+
+- 174 支持分别设置计数振动和提醒振动。Demo 可直接选择「计数振动」或「提醒振动」，每次只修改一组。SDK 保留不区分振动类型的旧接口，兼容旧固件。
+- 176 新增 `CECounterResetModeAppOnly`（03）。Demo 可直接选择「仅手机清零」，无需先同步 183。此模式下仅允许手机通过 163 清零，长按无效，不触发 177。保留 01 和默认 02，切换模式本身不会清零。
+- 178 支持 0–5 共六种计数振动模式。仅自定义模式（1）允许设置间隔 `interval`，范围为 1–99999 次。其余模式填 0。
+- 新增 179 时间显示模式设置和查询。支持每次亮屏显示时间、直接显示计数、连续熄屏满 10 分钟后显示时间。设备自行计时并保存模式，Demo 可读回 `Data.mode`。
+- 新增 180 五次礼拜时间。按日期设置、修改或清除指定场次，查询时分 6 组返回时间和开关。
+- 新增 181 礼拜开关。为已设置时间的场次独立开启或关闭提醒，查询时分 3 组返回开关。
+- 180 和 181 的查询应答只表示设备是否受理。每组数据对应一条通知。App 按指令号和 `tableVersion` 分别汇总，用 `groupIndex` 去重，收齐 `groupCount` 组后合并 `records`。空组也要计入。可参考 Demo 的 `receivePrayerGroup:type:`。
+- 新增 182 自动熄屏时间设置和查询。通过 `CE_SyncAutoScreenOffTimeCmd` 设置 10、20、30、40、50 或 60 秒，默认 10 秒。通过 `CE_RequestAutoScreenOffTimeCmd` 查询，从通知读取 `Data.seconds`。
+- 新增 183 历史计数。通过 `CE_RequestCounterHistoryCmd` 查询待传记录，也可在重连时直接接收 `DATA_TYPE_COUNTER_HISTORY`。App 在持久保存后用 `CE_SyncCounterHistoryResultCmd` 逐条回复。`Data.isEnd` 为 `YES` 时表示本批结束，不保存、不回复。
+- Demo 按设备和记录编号去重。日、周、月和累计只统计 183，时间未知的记录单列并计入总量。
+- 163 和 177 的用法保持不变。
+- `sdk/sdk.zip` 内含普通版 `BluetoothLibrary.framework` 和无 HealthKit 版 `BluetoothLibrary.xcframework`，工程选择其一。Demo 使用普通版。中英文接入指南和示例已更新。
+
 ## 2026-12-17
 
 - K88 新增振动参数（174）、周期振动提醒（175）、计数器重置模式（176）、计数振动（178）的设置和查询。

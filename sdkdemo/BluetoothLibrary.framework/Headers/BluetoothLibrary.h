@@ -129,6 +129,11 @@ FOUNDATION_EXPORT const unsigned char BluetoothLibraryVersionString[];
 #import <BluetoothLibrary/CE_RequestPeriodicVibrationReminderCmd.h>
 #import <BluetoothLibrary/CE_RequestCounterResetModeCmd.h>
 #import <BluetoothLibrary/CE_RequestCounterVibrationConfigCmd.h>
+#import <BluetoothLibrary/CE_RequestTimeDisplayModeCmd.h>
+#import <BluetoothLibrary/CE_RequestAutoScreenOffTimeCmd.h>
+#import <BluetoothLibrary/CE_RequestPrayerTimeCmd.h>
+#import <BluetoothLibrary/CE_RequestPrayerSwitchCmd.h>
+#import <BluetoothLibrary/CE_RequestCounterHistoryCmd.h>
 #import <BluetoothLibrary/CE_NewAlarmCommandCmd.h>
 #import <BluetoothLibrary/CE_NewAlarmSettingCmd.h>
 #import <BluetoothLibrary/CE_SyncNewAlarmCmd.h>
@@ -139,6 +144,11 @@ FOUNDATION_EXPORT const unsigned char BluetoothLibraryVersionString[];
 #import <BluetoothLibrary/CE_SyncCounterResetModeCmd.h>
 #import <BluetoothLibrary/CE_SyncCounterSaveResultCmd.h>
 #import <BluetoothLibrary/CE_SyncCounterVibrationConfigCmd.h>
+#import <BluetoothLibrary/CE_SyncTimeDisplayModeCmd.h>
+#import <BluetoothLibrary/CE_SyncAutoScreenOffTimeCmd.h>
+#import <BluetoothLibrary/CE_SyncPrayerTimeCmd.h>
+#import <BluetoothLibrary/CE_SyncPrayerSwitchCmd.h>
+#import <BluetoothLibrary/CE_SyncCounterHistoryResultCmd.h>
 #import <BluetoothLibrary/CE_TouchControlCmd.h>
 #import <BluetoothLibrary/CE_SyncNightModeCmd.h>
 #import <BluetoothLibrary/CE_SyncScreenBrightnessCmd.h>

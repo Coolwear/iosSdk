@@ -1306,7 +1306,7 @@ Touch_CTRL_TYPE_READER 为阅读（3），Touch_CTRL_TYPE_PHOTO 为拍照（4）
 
 | 设置参数 | Data 中的字段 | 如何核对 |
 | --- | --- | --- |
-| `vibrationType` | `vibrationType` | 1 计数，2 提醒。示例为 2。旧固件未返回类型时只核对下方四项。 |
+| `vibrationType` | `vibrationType` | 1 计数，2 提醒。示例为 2。旧版共用配置没有此字段。 |
 | `strengthLevel` | `strengthLevel` | 1 弱、2 中、3 强。示例为 3。 |
 | `repeatCount` | `repeatCount` | 1–20 次。示例为 5 次。 |
 | `durationMs` | `durationMs` | 每次振动 150–10000 毫秒。示例为 500。 |
@@ -1316,21 +1316,29 @@ Touch_CTRL_TYPE_READER 为阅读（3），Touch_CTRL_TYPE_PHOTO 为拍照（4）
 
 **SDK 接口**　`CE_RequestVibrationConfigCmd` (174 / 0xAE)
 
-**用途**　进入振动设置页时，读取设备当前保存的振动参数。
+**用途**　每次读取一组。核对设置时，请选择与设置时相同的振动类型。
 
-**参数**　查询无需传参。
+**参数**　计数振动传 `CEVibrationTypeCounter`，提醒振动传 `CEVibrationTypeReminder`。无参调用 `[CE_RequestVibrationConfigCmd new]` 仅读取旧版共用配置。
 
 **调用示例**
 
 ```objc
-- (void)readVibrationConfig {
-    [self sendNewCommand:[CE_RequestVibrationConfigCmd new]];
+- (void)readCountingPattern {
+    CE_RequestVibrationConfigCmd *cmd = [[CE_RequestVibrationConfigCmd alloc]
+        initWithVibrationType:CEVibrationTypeCounter];
+    if (cmd) [self sendNewCommand:cmd];
+}
+
+- (void)readReminderPattern {
+    CE_RequestVibrationConfigCmd *cmd = [[CE_RequestVibrationConfigCmd alloc]
+        initWithVibrationType:CEVibrationTypeReminder];
+    if (cmd) [self sendNewCommand:cmd];
 }
 ```
 
-**结果怎么看**　`complete` 成功仅表示设备已受理查询。收到 174 通知后，若有 `Data.vibrationType`，按该字段区分计数振动和提醒振动。字段和示例见下文「DataType 174 振动参数」。
+**结果怎么看**　`complete` 成功仅表示设备已受理查询。收到 174 通知后，先核对 `Data.vibrationType`（1 计数，2 提醒），再比对强度、次数和时长。字段和示例见下文「DataType 174 振动参数」。
 
-**Demo 操作**　点「读取振动参数」（Read Vibration Configuration），在「响应数据」查看 174。
+**Demo 操作**　点「读取振动参数」（Read Vibration Configuration），选择「计数振动」或「提醒振动」，在「响应数据」核对结果。
 
 ### 设置周期振动提醒
 
@@ -2440,7 +2448,7 @@ static NSDictionary *K6ReportData(NSNotification *note,
 
 **字段说明**
 
-- `Data.vibrationType` 为 1 表示计数振动，2 表示提醒振动。旧固件可能省略此字段，此时只读取以下四项参数。
+- `Data.vibrationType` 为 1 表示计数振动，2 表示提醒振动。旧版共用配置没有此字段，此时只读取以下四项参数。
 - `Data.strengthLevel` 为 1 弱、2 中、3 强。`Data.repeatCount` 为重复次数，范围 1–20。
 - `Data.durationMs` 为每次振动时长，`Data.pauseMs` 为停顿时长，单位均为毫秒。
 

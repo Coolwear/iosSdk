@@ -782,9 +782,16 @@ static NSString *CounterVibrationRule(CECounterVibrationMode mode, NSNumber *int
         case ProtocolDemoSetVibrationConfig:
             [self presentProtocolDemoVibrationConfig:title];
             break;
-        case ProtocolDemoReadVibrationConfig:
-            [self sendProtocolDemoCommand:[CE_RequestVibrationConfigCmd new] title:title];
+        case ProtocolDemoReadVibrationConfig: {
+            UIAlertController *alert = [self protocolDemoAlert:title message:nil];
+            for (NSNumber *choice in @[@(CEVibrationTypeCounter), @(CEVibrationTypeReminder)]) {
+                CEVibrationType type = choice.integerValue;
+                [self addProtocolDemoAction:VibrationConfigTitle(type) toAlert:alert
+                                    command:[[CE_RequestVibrationConfigCmd alloc] initWithVibrationType:type]];
+            }
+            [self presentViewController:alert animated:YES completion:nil];
             break;
+        }
         case ProtocolDemoSetPeriodicVibrationReminder: {
             UIAlertController *alert = [self protocolDemoAlert:title message:nil];
             for (NSNumber *interval in @[@30, @60, @90, @120]) {
